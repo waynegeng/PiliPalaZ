@@ -17,30 +17,41 @@ class DynamicsTabController extends GetxController {
   // Box userInfoCache = GStorage.userInfo;
   // bool userLogin = false;
   int mid = -1;
+  int _requestGeneration = 0;
+  bool _hasMore = true;
 
   Future queryFollowDynamic(String type, String dynamicsType, int? mid) async {
+    final append = type == 'onLoad';
+    if (append && (isLoadingMore.value || !_hasMore)) return;
+    final generation = ++_requestGeneration;
     this.dynamicsType = dynamicsType;
     if (mid != null) this.mid = mid;
     if (type != 'onLoad') {
       dynamicsList.clear();
       offset = '';
+      _hasMore = true;
     }
     // // 下拉刷新数据渲染时会触发onLoad
     // if (type == 'onLoad' && page == 1) {
     //   return;
     // }
     isLoadingMore.value = true;
-    var res = await DynamicsHttp.followDynamic(
-      type: dynamicsType == "up" ? "all" : dynamicsType,
-      offset: offset,
-      mid: dynamicsType == "up" ? mid : -1,
-    );
-    if (isClosed) return res;
+    dynamic res;
+    try {
+      res = await DynamicsHttp.followDynamic(
+        type: dynamicsType,
+        offset: offset,
+        mid: this.mid,
+      );
+    } catch (error) {
+      res = {'status': false, 'msg': error.toString()};
+    }
+    if (isClosed || generation != _requestGeneration) return res;
     isLoadingMore.value = false;
     if (res['status']) {
       if (type == 'onLoad' && res['data'].items.isEmpty) {
-        SmartDialog.showToast('没有更多了');
-        return;
+        _hasMore = false;
+        return res;
       }
       if (type == 'onLoad') {
         dynamicsList.addAll(res['data'].items);
@@ -50,7 +61,10 @@ class DynamicsTabController extends GetxController {
       // print('dynamicsList: $dynamicsList');
       dynamicsList.refresh();
       offset = res['data'].offset;
+      _hasMore = offset.isNotEmpty;
       // print("page: $page[dynamicsType]!");
+    } else if (append) {
+      SmartDialog.showToast('${res['msg']}，上滑重试');
     }
     return res;
   }
@@ -67,6 +81,7 @@ class DynamicsTabController extends GetxController {
 
   @override
   void onClose() {
+    _requestGeneration++;
     scrollController.dispose();
     super.onClose();
   }

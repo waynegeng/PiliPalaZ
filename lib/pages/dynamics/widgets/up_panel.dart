@@ -36,84 +36,39 @@ class _UpPanelState extends State<UpPanel> {
 
   @override
   Widget build(BuildContext context) {
-    upList = widget.upData!.upList!;
-    liveList = widget.upData!.liveUsers?.items ?? [];
-    // return const SizedBox();
-    return CustomScrollView(
-        cacheExtent: 3500,
-        physics: const AlwaysScrollableScrollPhysics(),
+    userInfo = userInfoCache.get('userInfoCache');
+    upList = widget.upData?.upList ?? [];
+    liveList = widget.upData?.liveUsers?.items ?? [];
+    return Obx(() {
+      currentMid = dynamicsController.mid.value;
+      final items = <dynamic>[
+        UpItem(face: '', uname: '全部 UP', mid: -1),
+        if (userInfo != null)
+          UpItem(face: userInfo.face, uname: '我', mid: userInfo.mid),
+        if (_showLiveItems) ...liveList,
+        ...upList,
+      ];
+      return ListView.builder(
+        scrollDirection: Axis.horizontal,
         controller: widget.scrollController,
-        slivers: [
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 45,
-              child: TextButton(
-                style: ButtonStyle(
-                  padding: WidgetStateProperty.all(const EdgeInsets.only()),
-                ),
-                child: Column(
-                  children: [
-                    const Spacer(),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Live(${liveList.length})',
-                      style: const TextStyle(
-                        fontSize: 13,
-                      ),
-                      semanticsLabel:
-                          '${_showLiveItems ? '展开' : '收起'}直播中的${liveList.length}个Up',
-                    ),
-                    Icon(_showLiveItems ? Icons.expand_less : Icons.expand_more,
-                        size: 12),
-                    const Spacer(),
-                  ],
-                ),
-                onPressed: () {
-                  setState(() {
-                    _showLiveItems = !_showLiveItems;
-                  });
-                },
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(
-            child: SizedBox(
-              height: 10,
-            ),
-          ),
-          SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 1,
-                mainAxisExtent: 76,
-                crossAxisSpacing: 0,
-                mainAxisSpacing: 0,
-              ),
-              delegate: SliverChildListDelegate(
-                [
-                  if (_showLiveItems && liveList.isNotEmpty) ...[
-                    for (int i = 0; i < liveList.length; i++) ...[
-                      upItemBuild(liveList[i], i)
-                    ],
-                  ],
-                  upItemBuild(UpItem(face: '', uname: '全部动态', mid: -1), 0),
-                  upItemBuild(
-                      UpItem(
-                        face: userInfo.face,
-                        uname: '我',
-                        mid: userInfo.mid,
-                      ),
-                      1),
-                  for (int i = 0; i < upList.length; i++) ...[
-                    upItemBuild(upList[i], i + 2)
-                  ],
-                ],
-              )),
-          const SliverToBoxAdapter(
-            child: SizedBox(
-              height: 200,
-            ),
-          ),
-        ]);
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        itemExtent: 76,
+        itemCount: items.length + (liveList.isEmpty ? 0 : 1),
+        itemBuilder: (context, index) {
+          if (index == items.length) {
+            return TextButton(
+                onPressed: () =>
+                    setState(() => _showLiveItems = !_showLiveItems),
+                child: Text(
+                    '${_showLiveItems ? '收起' : '直播'}\n${liveList.length}',
+                    textAlign: TextAlign.center));
+          }
+          return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: upItemBuild(items[index], index));
+        },
+      );
+    });
   }
 
   Widget upItemBuild(data, i) {
@@ -123,27 +78,9 @@ class _UpPanelState extends State<UpPanel> {
         feedBack();
         if (data.type == 'up') {
           currentMid = data.mid;
-          // dynamicsController.mid.value = data.mid;
           dynamicsController.upInfo.value = data;
           dynamicsController.onSelectUp(data.mid);
-          // int liveLen = liveList.length;
-          // int upLen = upList.length;
-          // double itemWidth = contentWidth + itemPadding.horizontal;
-          // double screenWidth = MediaQuery.sizeOf(context).width;
-          // double moveDistance = 0.0;
-          // if (itemWidth * (upList.length + liveList.length) <= screenWidth) {
-          // } else if ((upLen - i - 0.5) * itemWidth > screenWidth / 2) {
-          //   moveDistance =
-          //       (i + liveLen + 0.5) * itemWidth + 46 - screenWidth / 2;
-          // } else {
-          //   moveDistance = (upLen + liveLen) * itemWidth + 46 - screenWidth;
-          // }
           data.hasUpdate = false;
-          // scrollController.animateTo(
-          //   moveDistance,
-          //   duration: const Duration(milliseconds: 500),
-          //   curve: Curves.easeInOut,
-          // );
           setState(() {});
         } else if (data.type == 'live') {
           LiveItemModel liveItem = LiveItemModel.fromJson({
@@ -191,7 +128,7 @@ class _UpPanelState extends State<UpPanel> {
                       .secondaryContainer
                       .withOpacity(0.7)
                   : Theme.of(context).colorScheme.primary,
-              child: data.face != ''
+              child: data.face != null && data.face != ''
                   ? NetworkImgLayer(
                       width: 38,
                       height: 38,
@@ -207,7 +144,7 @@ class _UpPanelState extends State<UpPanel> {
             ),
             const SizedBox(height: 3),
             Text(
-              data.uname,
+              data.uname ?? '未知 UP',
               overflow: TextOverflow.clip,
               maxLines: 2,
               softWrap: true,
@@ -224,29 +161,6 @@ class _UpPanelState extends State<UpPanel> {
       ),
     );
   }
-}
-
-class _SliverHeaderDelegate extends SliverPersistentHeaderDelegate {
-  _SliverHeaderDelegate({required this.height, required this.child});
-
-  final double height;
-  final Widget child;
-
-  @override
-  Widget build(
-      BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return child;
-  }
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) =>
-      true;
 }
 
 class UpPanelSkeleton extends StatelessWidget {

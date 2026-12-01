@@ -6,6 +6,13 @@
 
 由 [waynegeng](https://github.com/waynegeng) 基于 [shenshiaba/PiliPalaX-Community-Fix](https://github.com/shenshiaba/PiliPalaX-Community-Fix) 修改，保留完整 Git 历史与 GPL-3.0 许可证。
 
+## 1.2.5 的改动
+
+- 动态页使用左侧大标题和右侧三点菜单切换动态、投稿、番剧、专栏；取消标签排序、隐藏及默认标签编辑，记住上次选择的类型。
+- UP 主列表固定横向放在标题下方，可在动态设置显示或隐藏；选择 UP 保留当前类型，只筛选该作者。原 Up 类型迁移为动态。
+- Android 包名与桌面入口恢复为 `com.orz12.PiliPalaX`，用于匹配适配 PiliPalaX 的小米主题。显示名称仍为 PiliPalaZ，沿用此前交付版本的签名。
+- 版本 `1.2.5+114520`。不能覆盖包名为 `com.waynegeng.pilipalaz` 的 1.2.0–1.2.4，本地登录和设置不会迁移；与原包名的应用不能共存。同包名旧安装仅在签名一致时可覆盖。
+
 ## 1.2.4 的改动
 
 - “我的”展示账号资料与关注、粉丝入口；“消息通知”替换创作中心，账号设置可独立选择消息角标样式。
@@ -51,14 +58,14 @@
 
 [本仓库 Releases](https://github.com/waynegeng/PiliPalaZ/releases) · [签名 APK 构建记录](https://github.com/waynegeng/PiliPalaZ/actions/workflows/build-apk.yml)
 
-若尚未建立 Release，可从成功构建的 `PiliPalaZ-release` Artifact 下载通用架构 `app-release.apk`（GitHub Artifact 下载需要登录）。安装 PiliPalaZ 无需卸载 PiliPalaX；首次安装需重新登录并配置设置。
+若尚未建立 Release，可从成功构建的 `PiliPalaZ-release` Artifact 下载通用架构 `app-release.apk`（GitHub Artifact 下载需要登录）。1.2.5 恢复 PiliPalaX 包名，请留意上方安装身份说明；从 1.2.4 切换需重新登录并配置设置。
 
 ## 设置位置
 
 - **一般设置**：颜色、深浅、字号、导航外观、横屏适配、图片质量、提示、帧率、启动页、震动、代理、缓存、更新、日志、开发人员选项、应用信息与仓库。
 - **播放设置**：手势、全屏、弹幕、字幕、后台播放、简介、评论、AI 总结、快速收藏、画质、音质、解码、缓冲、输出。
 - **首页设置**：纯净首页、标签、背景、列宽、顶底栏、搜索、来源、刷新保留、过滤。
-- **动态设置**：标签/默认标签、顶栏收起、UP 栏位置、全部关注 UP、未读标记、其它动态瀑布流。
+- **动态设置**：显示 UP 主列表、全部关注 UP、未读标记、其它动态瀑布流。
 - **账号设置**：隐私及退出登录。
 
 ## 构建

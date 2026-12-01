@@ -45,6 +45,8 @@ class DynamicsController extends GetxController
   List<UpItem> allFollowedUps = <UpItem>[];
   int allFollowedUpsPage = 1;
   int allFollowedUpsTotal = 0;
+  int _upGeneration = 0;
+  bool _loadingFollowing = false;
 
   @override
   void onInit() {
@@ -55,45 +57,42 @@ class DynamicsController extends GetxController
     applyTabConfig(initial: true);
   }
 
-  List<String> visibleTabs = [];
-  bool tabsHidden = false;
+  final List<String> visibleTabs = List.of(DynamicTabConfig.ids);
   final RxInt tabRevision = 0.obs;
-  final RxBool headerVisible = true.obs;
+  final RxBool showUpList = true.obs;
   String get currentTab => visibleTabs[tabController.index];
-  bool get showUpPanel => visibleTabs.contains('up');
+  bool get showUpPanel => showUpList.value;
 
   void applyTabConfig({bool initial = false}) {
-    final previous = initial ? null : currentTab;
-    final configuredIds =
-        DynamicTabConfig.normalize(setting.get(SettingBoxKey.dynamicTabs));
-    final defaultId = DynamicTabConfig.defaultId(
-        setting.get(SettingBoxKey.defaultDynamicTab),
-        setting.get(SettingBoxKey.defaultDynamicType),
-        configuredIds);
-    tabsHidden = configuredIds.isEmpty;
-    final ids = tabsHidden ? [defaultId] : configuredIds;
-    setting.put(SettingBoxKey.defaultDynamicTab, defaultId);
-    final selected = initial
-        ? defaultId
-        : ids.contains(previous)
-            ? previous!
-            : ids.first;
-    final oldController = initial ? null : tabController;
-    visibleTabs = ids;
+    showUpList.value =
+        setting.get(SettingBoxKey.showDynamicUpList, defaultValue: true);
     if (!showUpPanel) mid.value = -1;
+    if (!initial) return;
+    final selected = DynamicTabConfig.selectedId(
+        setting.get(SettingBoxKey.defaultDynamicTab),
+        setting.get(SettingBoxKey.defaultDynamicType));
     tabController = TabController(
-        length: ids.length, vsync: this, initialIndex: ids.indexOf(selected));
-    tabController.addListener(() {
-      headerVisible.value = true;
-    });
-    tabsPageList = ids
+        length: visibleTabs.length,
+        vsync: this,
+        initialIndex: visibleTabs.indexOf(selected));
+    tabsPageList = visibleTabs
         .map((id) => DynamicsTabPage(key: ValueKey(id), dynamicsType: id))
         .toList();
-    headerVisible.value = true;
+  }
+
+  void selectCategory(String id) {
+    if (!visibleTabs.contains(id)) return;
+    tabController.index = visibleTabs.indexOf(id);
+    setting.put(SettingBoxKey.defaultDynamicTab, id);
     tabRevision.value++;
-    if (oldController != null)
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => oldController.dispose());
+  }
+
+  void setShowUpList(bool visible) {
+    showUpList.value = visible;
+    if (!visible) {
+      mid.value = -1;
+      upInfo.value = UpItem();
+    }
   }
 
   DynamicsTabController? get activeController =>
@@ -103,6 +102,7 @@ class DynamicsController extends GetxController
 
   @override
   void onClose() {
+    _upGeneration++;
     tabController.dispose();
     scrollController.dispose();
     super.onClose();
@@ -262,35 +262,53 @@ class DynamicsController extends GetxController
   }
 
   Future queryFollowing2() async {
-    if (allFollowedUps.length >= allFollowedUpsTotal) {
-      SmartDialog.showToast('没有更多了');
-      return;
-    }
-    var res = await FollowHttp.followings(
-      vmid: userInfo.mid,
-      pn: allFollowedUpsPage,
-      ps: 50,
-      orderType: 'attention',
-    );
-    if (res['status']) {
-      allFollowedUps.addAll(res['data'].list.map<UpItem>((FollowItemModel e) =>
-          UpItem(
-              face: e.face,
-              mid: e.mid,
-              uname: e.uname,
-              hasUpdate: hasUpdatedUps.any((element) =>
-                  (element.mid == e.mid) && (element.hasUpdate == true)))));
-      allFollowedUpsPage += 1;
-      allFollowedUpsTotal = res['data'].total;
-      upData.value.upList = allFollowedUps;
-      upData.refresh();
-    } else {
-      SmartDialog.showToast(res['msg']);
+    if (_loadingFollowing || !userLogin.value || userInfo == null) return;
+    final generation = _upGeneration;
+    _loadingFollowing = true;
+    try {
+      if (allFollowedUps.length >= allFollowedUpsTotal) {
+        return;
+      }
+      var res = await FollowHttp.followings(
+        vmid: userInfo.mid,
+        pn: allFollowedUpsPage,
+        ps: 50,
+        orderType: 'attention',
+      );
+      if (isClosed || generation != _upGeneration) return;
+      if (res['status']) {
+        allFollowedUps.addAll(res['data'].list.map<UpItem>(
+            (FollowItemModel e) => UpItem(
+                face: e.face,
+                mid: e.mid,
+                uname: e.uname,
+                hasUpdate: hasUpdatedUps.any((element) =>
+                    (element.mid == e.mid) && (element.hasUpdate == true)))));
+        allFollowedUpsPage += 1;
+        allFollowedUpsTotal = res['data'].total;
+        upData.value.upList = allFollowedUps;
+        upData.refresh();
+      } else {
+        SmartDialog.showToast(res['msg']);
+      }
+    } finally {
+      _loadingFollowing = false;
     }
   }
 
   Future queryFollowUp({type = 'init'}) async {
-    if (!userLogin.value) {
+    final generation = ++_upGeneration;
+    final latestUser = userInfoCache.get('userInfoCache');
+    if (userInfo?.mid != latestUser?.mid) {
+      mid.value = -1;
+      upInfo.value = UpItem();
+      upData.value = FollowUpModel();
+      allFollowedUps = [];
+      hasUpdatedUps = [];
+      allFollowedUpsTotal = 0;
+    }
+    userInfo = latestUser;
+    if (!userLogin.value || userInfo == null) {
       return {'status': false, 'msg': '账号未登录'};
     }
     if (type == 'init') {
@@ -307,6 +325,7 @@ class DynamicsController extends GetxController
           ps: 50,
           orderType: 'attention');
       List<dynamic> ress = await Future.wait([f1, f2]);
+      if (isClosed || generation != _upGeneration) return {'status': false};
       if (!ress[0]['status']) {
         SmartDialog.showToast("获取关注动态失败：${ress[0]['msg']}");
       } else {
@@ -330,29 +349,24 @@ class DynamicsController extends GetxController
       }
       upData.value.upList =
           allFollowedUpsTotal > 0 ? allFollowedUps : hasUpdatedUps;
+      upData.refresh();
       return ress[0];
     }
     var res = await DynamicsHttp.followUp();
+    if (isClosed || generation != _upGeneration) return {'status': false};
     if (res['status']) {
       upData.value = res['data'];
-      if (upData.value.upList!.isEmpty) {
-        mid.value = -1;
-      }
     }
     return res;
   }
 
-  onSelectUp(mid) async {
+  void onSelectUp(int selectedMid) {
     if (!showUpPanel) return;
-    if (mid == this.mid.value) {
-      this.mid.refresh();
-      return;
+    if (mid.value == selectedMid) {
+      mid.refresh();
+    } else {
+      mid.value = selectedMid;
     }
-    this.mid.value = mid;
-    tabController.index = mid == -1
-        ? (visibleTabs.contains('all') ? visibleTabs.indexOf('all') : 0)
-        : visibleTabs.indexOf('up');
-    headerVisible.value = true;
   }
 
   onRefresh() async {
@@ -366,7 +380,6 @@ class DynamicsController extends GetxController
 
   // 返回顶部并刷新
   void animateToTop() async {
-    headerVisible.value = true;
     activeController?.animateToTop();
     scrollController.animToTop();
   }

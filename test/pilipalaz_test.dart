@@ -1,5 +1,5 @@
 import 'package:pilipalaz/pages/dynamics/tab/view.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'dart:async';
 import 'package:pilipalaz/pages/setting/pages/dynamic_tabbar_set.dart';
 import 'package:dio/dio.dart';
 import 'package:pilipalaz/http/init.dart';
@@ -40,45 +40,73 @@ void main() {
     await temp.delete(recursive: true);
   });
 
-  test('tab configuration preserves explicit empty list', () {
-    expect(DynamicTabConfig.normalize(['video', 'up', 'video', 'bad']),
-        ['video', 'up']);
-    expect(DynamicTabConfig.normalize([]), isEmpty);
-    expect(DynamicTabConfig.normalize(null), DynamicTabConfig.ids);
+  test('legacy selection migrates to a fixed content category', () {
+    expect(DynamicTabConfig.selectedId(null, 1), 'video');
+    expect(DynamicTabConfig.selectedId('article', 1), 'article');
+    expect(DynamicTabConfig.selectedId('up', 1), 'all');
+    expect(DynamicTabConfig.selectedId(null, 4), 'all');
+    expect(DynamicTabConfig.selectedId(null, 999), 'all');
   });
-  test('legacy default maps to stable ID regardless of visible order', () {
-    expect(DynamicTabConfig.defaultId(null, 1, ['up', 'video']), 'video');
-    expect(DynamicTabConfig.defaultId('article', 1, ['up', 'video']), 'up');
-    expect(DynamicTabConfig.defaultId(null, 999, ['video']), 'video');
-  });
-  testWidgets('reordering preserves selected tab; hiding Up clears selection',
+  testWidgets('UP filter preserves category; hiding list clears only author',
       (tester) async {
     late DynamicsController controller;
     await tester.runAsync(() async {
       controller = Get.put(DynamicsController());
+      controller.selectCategory('video');
     });
-    controller.tabController.index = 4;
-    controller.mid.value = 123;
-    await tester.runAsync(
-        () => GStorage.setting.put(SettingBoxKey.dynamicTabs, ['video', 'up']));
-    await tester.runAsync(() async {
-      controller.applyTabConfig();
-    });
-    await tester.pump();
-    expect(controller.currentTab, 'up');
-    await tester.runAsync(
-        () => GStorage.setting.put(SettingBoxKey.dynamicTabs, ['video']));
-    await tester.runAsync(() async {
-      controller.applyTabConfig();
-    });
-    await tester.pump();
+    controller.onSelectUp(123);
     expect(controller.currentTab, 'video');
-    expect(controller.showUpPanel, isFalse);
+    expect(controller.mid.value, 123);
+    controller.setShowUpList(false);
+    expect(controller.currentTab, 'video');
     expect(controller.mid.value, -1);
     controller.onSelectUp(456);
     expect(controller.mid.value, -1);
-    controller.animateToTop();
-    expect(tester.takeException(), isNull);
+    controller.setShowUpList(true);
+    controller.onSelectUp(456);
+    expect(controller.mid.value, 456);
+    expect(controller.currentTab, 'video');
+    await tester.runAsync(() => GStorage.setting.flush());
+    expect(GStorage.setting.get(SettingBoxKey.defaultDynamicTab), 'video');
+  });
+  test('late author responses cannot replace the selected author or pagination',
+      () async {
+    Request();
+    Request.dio.interceptors.clear();
+    final pending = {123: Completer<void>(), 456: Completer<void>()};
+    final started = {123: Completer<void>(), 456: Completer<void>()};
+    Request.dio.interceptors
+        .add(InterceptorsWrapper(onRequest: (options, handler) async {
+      expect(options.queryParameters['type'], 'video');
+      final mid = options.queryParameters['host_mid'] as int;
+      final ready = pending[mid]!;
+      if (!started[mid]!.isCompleted) started[mid]!.complete();
+      await ready.future;
+      handler.resolve(Response(requestOptions: options, data: {
+        'code': 0,
+        'data': {
+          'items': [
+            {'id_str': '$mid'}
+          ],
+          'offset': 'next-$mid'
+        }
+      }));
+    }));
+    final controller = DynamicsTabController();
+    final first = controller.queryFollowDynamic('init', 'video', 123);
+    await started[123]!.future;
+    final latest = controller.queryFollowDynamic('init', 'video', 456);
+    await started[456]!.future;
+    pending[456]!.complete();
+    await latest;
+    pending[123]!.complete();
+    await first;
+    expect(controller.offset, 'next-456');
+    expect(controller.dynamicsList.single.idStr, '456');
+    await controller.onLoad();
+    expect(controller.dynamicsList.length, 2);
+    expect(controller.mid, 456);
+    controller.onClose();
   });
   DynamicItemModel sample({bool statistics = true}) =>
       DynamicItemModel.fromJson({
@@ -219,43 +247,14 @@ void main() {
     expect(find.text('0'), findsNothing);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('tab editor allows hiding every tab and persists across reopen',
+  testWidgets(
+      'legacy editor route shows dynamic settings without tab management',
       (tester) async {
-    Widget editor() => GetMaterialApp(
-        builder: FlutterSmartDialog.init(), home: const DynamicTabbarSetPage());
-    await tester.pumpWidget(editor());
-    for (final id in ['all', 'pgc', 'article', 'up']) {
-      await tester.tap(find.byKey(ValueKey(id)));
-      await tester.pump();
-    }
-    await tester.tap(find.byKey(const ValueKey('video')));
-    await tester.pump();
-    expect(
-        tester
-            .widget<CheckboxListTile>(find.byKey(const ValueKey('video')))
-            .value,
-        isFalse);
-    await tester.runAsync(() async {
-      await tester.tap(find.text('保存'));
-      await GStorage.setting.flush();
-    });
-    await tester.pump();
-    expect(GStorage.setting.get(SettingBoxKey.dynamicTabs), isEmpty);
-    expect(GStorage.setting.get(SettingBoxKey.defaultDynamicTab), 'video');
-    SmartDialog.dismiss(status: SmartStatus.allToast);
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(editor());
-    expect(
-        tester
-            .widget<CheckboxListTile>(find.byKey(const ValueKey('all')))
-            .value,
-        isFalse);
-    expect(
-        tester
-            .widget<CheckboxListTile>(find.byKey(const ValueKey('video')))
-            .value,
-        isFalse);
+    await tester.pumpWidget(const GetMaterialApp(home: DynamicTabbarSetPage()));
+    expect(find.text('显示 UP 主列表'), findsOneWidget);
+    expect(find.text('动态标签页'), findsNothing);
+    expect(find.text('动态页Up主显示位置'), findsNothing);
+    expect(find.byType(CheckboxListTile), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets('settings contains exactly five primary categories',

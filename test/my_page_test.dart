@@ -220,40 +220,23 @@ void main() {
     expect(controller.userLogin.value, isFalse);
   });
 
-  testWidgets(
-      'hidden tabs use default content and retain Up selector only for Up',
+  testWidgets('old hidden configuration cannot hide the category menu',
       (tester) async {
     late DynamicsController controller;
     await tester.runAsync(() async {
       await GStorage.setting.putAll({
         SettingBoxKey.dynamicTabs: <String>[],
-        SettingBoxKey.defaultDynamicTab: 'up'
+        SettingBoxKey.defaultDynamicTab: 'up',
+        SettingBoxKey.showDynamicUpList: false,
       });
       controller = Get.put(DynamicsController());
     });
-    expect(controller.tabsHidden, isTrue);
-    expect(controller.visibleTabs, ['up']);
-    expect(controller.showUpPanel, isTrue);
-    controller.mid.value = 42;
-    await tester.runAsync(() async {
-      await GStorage.setting.put(SettingBoxKey.defaultDynamicTab, 'video');
-      controller.applyTabConfig();
-    });
-    await tester.pump();
-    expect(controller.currentTab, 'video');
-    expect(controller.showUpPanel, isFalse);
-    expect(controller.mid.value, -1);
-    await tester.runAsync(() async {
-      await GStorage.setting.put(SettingBoxKey.dynamicTabs, ['all', 'article']);
-      controller.applyTabConfig();
-    });
-    await tester.pump();
-    expect(controller.tabsHidden, isFalse);
+    expect(controller.visibleTabs, ['all', 'video', 'pgc', 'article']);
     expect(controller.currentTab, 'all');
+    expect(controller.showUpPanel, isFalse);
   });
 
-  testWidgets(
-      'hidden dynamic header stays absent after scrolling and return to top',
+  testWidgets('category title and menu remain present and switch content',
       (tester) async {
     Request();
     Request.dio.interceptors.clear();
@@ -276,12 +259,112 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
     expect(find.byType(TabBar), findsNothing);
-    expect(tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight, 0);
+    expect(find.text('投稿'), findsOneWidget);
     controller.animateToTop();
-    controller.headerVisible.value = true;
     await tester.pumpAndSettle();
     expect(find.byType(TabBar), findsNothing);
-    expect(tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight, 0);
+    expect(find.text('投稿'), findsOneWidget);
+    await tester.runAsync(() => tester.tap(find.byTooltip('切换动态类型')));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('动态'));
+    });
+    await tester.pumpAndSettle();
+    expect(controller.currentTab, 'all');
+    expect(find.text('动态'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  Future<void> screenshot(
+      WidgetTester tester, GlobalKey key, String name) async {
+    final dir = Platform.environment['PILIPALAZ_PREVIEW_DIR'];
+    if (dir == null) return;
+    await tester.runAsync(() async {
+      final image = await (key.currentContext!.findRenderObject()
+              as RenderRepaintBoundary)
+          .toImage();
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      Directory(dir).createSync(recursive: true);
+      File('$dir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
+  testWidgets('horizontal UP list filters current type and fits large text',
+      (tester) async {
+    final requests = <Map<String, dynamic>>[];
+    Request();
+    Request.dio.interceptors.clear();
+    Request.dio.interceptors
+        .add(dio.InterceptorsWrapper(onRequest: (options, handler) {
+      if (options.path == Api.followDynamic)
+        requests.add(Map.of(options.queryParameters));
+      handler.resolve(dio.Response(requestOptions: options, data: {
+        'code': 0,
+        'data': options.path == Api.followUp
+            ? {
+                'up_list': List.generate(20,
+                    (i) => {'mid': i + 7, 'uname': '作者${i + 1}', 'face': ''}),
+              }
+            : {'items': [], 'offset': ''},
+      }));
+    }));
+    late DynamicsController controller;
+    await tester.runAsync(() async {
+      await login(1);
+      await GStorage.setting.put(SettingBoxKey.defaultDynamicTab, 'video');
+      controller = Get.put(DynamicsController());
+    });
+    final key = GlobalKey();
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Widget page(double scale, Brightness brightness) => GetMaterialApp(
+          theme: ThemeData(brightness: brightness),
+          builder: (_, child) => MediaQuery(
+              data: MediaQuery.of(_)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!),
+          home: RepaintBoundary(key: key, child: const DynamicsPage()),
+        );
+    await tester.pumpWidget(page(1, Brightness.light));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ListView>(find.byType(ListView)).scrollDirection,
+        Axis.horizontal);
+    expect(tester.getTopLeft(find.text('投稿')).dy,
+        lessThan(tester.getTopLeft(find.text('作者1')).dy));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('作者1'));
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    });
+    await tester.pump();
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.pumpAndSettle();
+    expect(controller.currentTab, 'video');
+    expect(controller.mid.value, 7);
+    expect(requests.last['type'], 'video');
+    expect(requests.last['host_mid'], 7);
+    await screenshot(tester, key, 'dynamic-portrait');
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    await tester.pumpWidget(page(2, Brightness.dark));
+    await tester.pumpAndSettle();
+    await screenshot(tester, key, 'dynamic-large-text');
+    expect(tester.takeException(), isNull);
+    await tester.binding.setSurfaceSize(const Size(844, 390));
+    await tester.pumpWidget(page(1, Brightness.light));
+    await tester.pumpAndSettle();
+    await screenshot(tester, key, 'dynamic-landscape');
+    controller.setShowUpList(false);
+    await tester.pump();
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListView), findsNothing);
+    expect(controller.mid.value, -1);
+    expect(find.text('投稿'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -315,21 +398,6 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
-
-  Future<void> screenshot(
-      WidgetTester tester, GlobalKey key, String name) async {
-    final dir = Platform.environment['PILIPALAZ_PREVIEW_DIR'];
-    if (dir == null) return;
-    await tester.runAsync(() async {
-      final image = await (key.currentContext!.findRenderObject()
-              as RenderRepaintBoundary)
-          .toImage();
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      Directory(dir).createSync(recursive: true);
-      File('$dir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
-      image.dispose();
-    });
-  }
 
   testWidgets('My page has 2x2 buttons, inline videos and cached tab selection',
       (tester) async {

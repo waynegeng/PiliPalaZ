@@ -14,7 +14,6 @@ import 'package:pilipalaz/utils/storage.dart';
 
 import '../../models/common/dynamic_badge_mode.dart';
 import '../../models/common/side_bar_position.dart';
-import '../../models/common/up_panel_position.dart';
 import '../../plugin/pl_player/controller.dart';
 import '../../plugin/pl_player/utils/fullscreen.dart';
 import '../../models/common/nav_bar_config.dart';
@@ -41,7 +40,6 @@ class _StyleSettingState extends State<StyleSetting> {
   Box setting = GStorage.setting;
   late int picQuality;
   late double maxRowWidth;
-  late UpPanelPosition upPanelPosition;
   late SideBarPosition sideBarPosition;
 
   @override
@@ -50,9 +48,6 @@ class _StyleSettingState extends State<StyleSetting> {
     picQuality = setting.get(SettingBoxKey.defaultPicQa, defaultValue: 10);
     maxRowWidth =
         setting.get(SettingBoxKey.maxRowWidth, defaultValue: 240.0) as double;
-    upPanelPosition = UpPanelPosition.values[setting.get(
-        SettingBoxKey.upPanelPosition,
-        defaultValue: UpPanelPosition.leftFixed.code)];
     sideBarPosition = SideBarPositionCode.fromCode(setting.get(
         SettingBoxKey.sideBarPosition,
         defaultValue: SideBarPosition.none.code))!;
@@ -205,33 +200,6 @@ class _StyleSettingState extends State<StyleSetting> {
           setKey: SettingBoxKey.dynamicsWaterfallFlow,
           defaultVal: true,
           needReboot: true,
-        ),
-      if (widget.section == 'dynamic')
-        ListTile(
-          dense: false,
-          title: Text('动态页Up主显示位置', style: titleStyle),
-          leading: const Icon(Icons.person_outlined),
-          subtitle: Text('当前：${upPanelPosition.labels}', style: subTitleStyle),
-          onTap: () async {
-            UpPanelPosition? result = await showDialog(
-              context: context,
-              builder: (context) {
-                return SelectDialog<UpPanelPosition>(
-                  title: '动态页Up主显示位置',
-                  value: upPanelPosition,
-                  values: UpPanelPosition.values.map((e) {
-                    return {'title': e.labels, 'value': e};
-                  }).toList(),
-                );
-              },
-            );
-            if (result != null) {
-              upPanelPosition = result;
-              setting.put(SettingBoxKey.upPanelPosition, result.code);
-              SmartDialog.showToast('重启生效');
-              setState(() {});
-            }
-          },
         ),
       if (widget.section == 'dynamic')
         const SetSwitchItem(

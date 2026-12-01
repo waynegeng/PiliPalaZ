@@ -211,6 +211,7 @@ class SettingBoxKey {
   static const String pureHome = 'pureHome';
   static const String dynamicTabs = 'dynamicTabs';
   static const String defaultDynamicTab = 'defaultDynamicTab';
+  static const String showDynamicUpList = 'showDynamicUpList';
   static const String hideDynamicHeader = 'hideDynamicHeader';
   static const String themeMode = 'themeMode',
       defaultTextScale = 'textScale',

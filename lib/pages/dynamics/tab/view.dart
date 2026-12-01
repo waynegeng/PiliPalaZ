@@ -1,4 +1,3 @@
-import '../widgets/header_scroll.dart';
 import '../../../models/dynamics/video_card_adapter.dart';
 import '../../../common/widgets/video_card_v.dart';
 import '../../../common/skeleton/video_card_v.dart';
@@ -59,15 +58,13 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
           if (!_dynamicsTabController.isLoadingMore.value) {
             EasyThrottle.throttle('dynamic_load_${widget.dynamicsType}',
                 const Duration(milliseconds: 500), () async {
-              _dynamicsTabController.isLoadingMore.value = true;
               await _dynamicsTabController.onLoad();
-              if (mounted) _dynamicsTabController.isLoadingMore.value = false;
             });
           }
         }
       });
     _midWorker = ever(dynamicsController.mid, (mid) {
-      if (widget.dynamicsType != 'up' || !mounted) return;
+      if (!mounted) return;
       print('midListen: $mid');
       if (scrollController.hasClients) scrollController.jumpTo(0);
       setState(() {
@@ -92,139 +89,129 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
   Widget build(BuildContext context) {
     super.build(context);
     // print(widget.dynamicsType + widget.mid.value.toString());
-    return DynamicHeaderScroll(
-        enabled: () => GStorage.setting
-            .get(SettingBoxKey.hideDynamicHeader, defaultValue: true),
-        onVisibilityChanged: (visible) =>
-            dynamicsController.headerVisible.value = visible,
-        child: RefreshIndicator(
-            displacement: 10.0,
-            edgeOffset: 10.0,
-            // key:
-            //     ValueKey<String>(widget.dynamicsType + widget.mid.value.toString()),
-            onRefresh: () async {
-              dynamicsWaterfallFlow = GStorage.setting
-                  .get(SettingBoxKey.dynamicsWaterfallFlow, defaultValue: true);
-              await Future.wait(<Future>[
-                _dynamicsTabController.onRefresh(),
-                dynamicsController.queryFollowUp()
-              ]);
-            },
-            child: CustomScrollView(
-              cacheExtent: 3500,
-              physics: const AlwaysScrollableScrollPhysics(),
-              controller: _dynamicsTabController.scrollController,
-              slivers: [
-                FutureBuilder(
-                  future: _futureBuilderFuture,
-                  builder: (context, snapshot) {
-                    // print(snapshot);
-                    // print(widget.dynamicsType + "${widget.mid?.value}");
-                    if (snapshot.connectionState == ConnectionState.done) {
-                      if (snapshot.data == null) {
-                        return const NoData();
-                      }
-                      Map data = snapshot.data;
-                      // print('data: $data');
-                      if (data['status']) {
-                        List<DynamicItemModel> list =
-                            _dynamicsTabController.dynamicsList;
-                        // print('list: $list');
-                        return Obx(
-                          () {
-                            if (list.isEmpty) {
-                              if (_dynamicsTabController.isLoadingMore.value) {
-                                return skeleton();
-                              }
-                              return const NoData();
-                            }
-                            if (widget.dynamicsType == 'video') {
-                              final visible = list
-                                  .where((item) => !dynamicsController
-                                      .tempBannedList
-                                      .contains(
-                                          item.modules?.moduleAuthor?.mid))
-                                  .toList();
-                              return videoGrid(visible);
-                            }
-                            if (!dynamicsWaterfallFlow) {
-                              return SliverCrossAxisGroup(
-                                slivers: [
-                                  const SliverFillRemaining(),
-                                  SliverConstrainedCrossAxis(
-                                      maxExtent: Grid.maxRowWidth * 2,
-                                      sliver: SliverList(
-                                        delegate: SliverChildBuilderDelegate(
-                                          (context, index) {
-                                            if ((widget.dynamicsType == 'up' &&
-                                                    dynamicsController
-                                                            .mid.value !=
-                                                        -1) ||
-                                                !dynamicsController
-                                                    .tempBannedList
-                                                    .contains(list[index]
-                                                        .modules
-                                                        ?.moduleAuthor
-                                                        ?.mid)) {
-                                              return DynamicPanel(
-                                                  item: list[index]);
-                                            }
-                                            return const SizedBox();
-                                          },
-                                          childCount: list.length,
-                                        ),
-                                      )),
-                                  const SliverFillRemaining(),
-                                ],
-                              );
-                            }
-                            return SliverWaterfallFlow.extent(
-                              maxCrossAxisExtent: Grid.maxRowWidth * 2,
-                              //cacheExtent: 0.0,
-                              crossAxisSpacing: StyleString.cardSpace / 2,
-                              mainAxisSpacing: StyleString.cardSpace / 2,
+    return RefreshIndicator(
+        displacement: 10.0,
+        edgeOffset: 10.0,
+        // key:
+        //     ValueKey<String>(widget.dynamicsType + widget.mid.value.toString()),
+        onRefresh: () async {
+          dynamicsWaterfallFlow = GStorage.setting
+              .get(SettingBoxKey.dynamicsWaterfallFlow, defaultValue: true);
+          await Future.wait(<Future>[
+            _dynamicsTabController.onRefresh(),
+            dynamicsController.queryFollowUp()
+          ]);
+        },
+        child: CustomScrollView(
+          cacheExtent: 3500,
+          physics: const AlwaysScrollableScrollPhysics(),
+          controller: _dynamicsTabController.scrollController,
+          slivers: [
+            FutureBuilder(
+              future: _futureBuilderFuture,
+              builder: (context, snapshot) {
+                // print(snapshot);
+                // print(widget.dynamicsType + "${widget.mid?.value}");
+                if (snapshot.connectionState == ConnectionState.done) {
+                  if (snapshot.data == null) {
+                    return const NoData();
+                  }
+                  Map data = snapshot.data;
+                  // print('data: $data');
+                  if (data['status']) {
+                    List<DynamicItemModel> list =
+                        _dynamicsTabController.dynamicsList;
+                    // print('list: $list');
+                    return Obx(
+                      () {
+                        if (list.isEmpty) {
+                          if (_dynamicsTabController.isLoadingMore.value) {
+                            return skeleton();
+                          }
+                          return const NoData();
+                        }
+                        if (widget.dynamicsType == 'video') {
+                          final visible = list
+                              .where((item) => !dynamicsController
+                                  .tempBannedList
+                                  .contains(item.modules?.moduleAuthor?.mid))
+                              .toList();
+                          return videoGrid(visible);
+                        }
+                        if (!dynamicsWaterfallFlow) {
+                          return SliverCrossAxisGroup(
+                            slivers: [
+                              const SliverFillRemaining(),
+                              SliverConstrainedCrossAxis(
+                                  maxExtent: Grid.maxRowWidth * 2,
+                                  sliver: SliverList(
+                                    delegate: SliverChildBuilderDelegate(
+                                      (context, index) {
+                                        if ((dynamicsController.mid.value !=
+                                                -1) ||
+                                            !dynamicsController.tempBannedList
+                                                .contains(list[index]
+                                                    .modules
+                                                    ?.moduleAuthor
+                                                    ?.mid)) {
+                                          return DynamicPanel(
+                                              item: list[index]);
+                                        }
+                                        return const SizedBox();
+                                      },
+                                      childCount: list.length,
+                                    ),
+                                  )),
+                              const SliverFillRemaining(),
+                            ],
+                          );
+                        }
+                        return SliverWaterfallFlow.extent(
+                          maxCrossAxisExtent: Grid.maxRowWidth * 2,
+                          //cacheExtent: 0.0,
+                          crossAxisSpacing: StyleString.cardSpace / 2,
+                          mainAxisSpacing: StyleString.cardSpace / 2,
 
-                              lastChildLayoutTypeBuilder: (index) =>
-                                  index == list.length
-                                      ? LastChildLayoutType.foot
-                                      : LastChildLayoutType.none,
-                              children: [
-                                if (widget.dynamicsType == 'up' &&
-                                    dynamicsController.mid.value != -1) ...[
-                                  for (var i in list) DynamicPanel(item: i),
-                                ] else ...[
-                                  for (var i in list)
-                                    if (!dynamicsController.tempBannedList
-                                        .contains(i.modules?.moduleAuthor?.mid))
-                                      DynamicPanel(item: i),
-                                ]
-                              ],
-                            );
-                          },
+                          lastChildLayoutTypeBuilder: (index) =>
+                              index == list.length
+                                  ? LastChildLayoutType.foot
+                                  : LastChildLayoutType.none,
+                          children: [
+                            if (dynamicsController.mid.value != -1) ...[
+                              for (var i in list) DynamicPanel(item: i),
+                            ] else ...[
+                              for (var i in list)
+                                if (!dynamicsController.tempBannedList
+                                    .contains(i.modules?.moduleAuthor?.mid))
+                                  DynamicPanel(item: i),
+                            ]
+                          ],
                         );
-                      } else {
-                        return HttpError(
-                          errMsg: data['msg'],
-                          fn: () {
-                            setState(() {
-                              _futureBuilderFuture =
-                                  _dynamicsTabController.queryFollowDynamic(
-                                      'init',
-                                      widget.dynamicsType,
-                                      dynamicsController.mid.value);
-                            });
-                            dynamicsController.onRefresh();
-                          },
-                        );
-                      }
-                    } else {
-                      // 骨架屏
-                      return skeleton();
-                    }
-                  },
-                )
-              ],
-            )));
+                      },
+                    );
+                  } else {
+                    return HttpError(
+                      errMsg: data['msg'],
+                      fn: () {
+                        setState(() {
+                          _futureBuilderFuture =
+                              _dynamicsTabController.queryFollowDynamic(
+                                  'init',
+                                  widget.dynamicsType,
+                                  dynamicsController.mid.value);
+                        });
+                        dynamicsController.onRefresh();
+                      },
+                    );
+                  }
+                } else {
+                  // 骨架屏
+                  return skeleton();
+                }
+              },
+            )
+          ],
+        ));
   }
 
   Widget videoGrid(List<DynamicItemModel>? items) {

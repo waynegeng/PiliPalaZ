@@ -13,7 +13,7 @@
         android:label="PiliPalaZ Debug"
         tools:replace="android:label">
         <activity
-            android:name="com.waynegeng.pilipalaz.MainActivity"
+            android:name="com.orz12.PiliPalaX.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/LaunchTheme"

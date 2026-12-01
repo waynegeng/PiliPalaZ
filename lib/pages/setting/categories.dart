@@ -68,18 +68,16 @@ class SettingsCategoryPage extends StatelessWidget {
                 const RecommendSetting(embedded: true),
               ],
               if (category == 'dynamic') ...[
-                link('动态标签页', '/dynamicTabbarSetting', Icons.tab_outlined),
                 SetSwitchItem(
-                    callFn: (_) {
+                    callFn: (value) {
                       if (Get.isRegistered<DynamicsController>()) {
-                        Get.find<DynamicsController>().headerVisible.value =
-                            true;
+                        Get.find<DynamicsController>().setShowUpList(value);
                       }
                     },
-                    leading: const Icon(Icons.vertical_align_top),
-                    title: '动态页顶栏收起',
-                    subTitle: '上滑收起标签栏，下滑恢复',
-                    setKey: SettingBoxKey.hideDynamicHeader,
+                    leading: const Icon(Icons.people_outline),
+                    title: '显示 UP 主列表',
+                    subTitle: '在动态标题下方横向显示，选择 UP 时保留当前类型',
+                    setKey: SettingBoxKey.showDynamicUpList,
                     defaultVal: true),
                 const StyleSetting(section: 'dynamic', embedded: true),
               ],
