@@ -37,78 +37,82 @@ class SearchHttp {
   }
 
   // 获取搜索建议
-  static Future<List<SearchSuggestItem>> searchSuggest({required String term}) async {
+  static Future<List<SearchSuggestItem>> searchSuggest(
+      {required String term}) async {
     final response = await Request().get(Api.searchSuggest,
         data: {'term': term, 'main_ver': 'v1', 'highlight': term});
-    final data = response.data is String ? jsonDecode(response.data) : response.data;
+    final data =
+        response.data is String ? jsonDecode(response.data) : response.data;
     if (data is! Map || data['code'] != 0) return const [];
     return SearchSuggestItem.fromResult(data['result']);
   }
 
   // 分类搜索
-  static Future searchByType({
+  static Future<Map<String, dynamic>> searchByType({
     required SearchType searchType,
     required String keyword,
-    required page,
+    required int page,
     String? order,
     int? duration,
   }) async {
-    var reqData = {
+    Map<String, dynamic> failure(String message) =>
+        {'status': false, 'msg': message};
+
+    final params = await WbiSign().makSign({
       'search_type': searchType.type,
       'keyword': keyword,
-      // 'order_sort': 0,
-      // 'user_type': 0,
       'page': page,
       if (order != null) 'order': order,
       if (duration != null) 'duration': duration,
-    };
-    Map<String, dynamic> params = await WbiSign().makSign(reqData);
-    reqData.addAll(params);
-    var res = await Request().get(Api.searchByType, data: reqData);
-    if (res.data['code'] == 0 && res.data['data']['numPages'] > 0) {
-      Object data;
-      try {
-        switch (searchType) {
-          case SearchType.video:
-            List<int> blackMidsList = onlineCache
-                .get(OnlineCacheKey.blackMidsList, defaultValue: [-1])
-                .map<int>((i) => i as int)
-                .toList();
-            for (var i in res.data['data']['result']) {
-              // 屏蔽推广和拉黑用户
-              i['available'] = !blackMidsList.contains(i['mid']);
-            }
-            data = SearchVideoModel.fromJson(res.data['data']);
-            break;
-          case SearchType.live_room:
-            data = SearchLiveModel.fromJson(res.data['data']);
-            break;
-          case SearchType.bili_user:
-            data = SearchUserModel.fromJson(res.data['data']);
-            break;
-          case SearchType.media_bangumi:
-            data = SearchMBangumiModel.fromJson(res.data['data']);
-            break;
-          case SearchType.article:
-            data = SearchArticleModel.fromJson(res.data['data']);
-            break;
-        }
-        return {
-          'status': true,
-          'data': data,
-        };
-      } catch (err) {
-        print(err);
-      }
-    } else {
-      return {
-        'status': false,
-        'data': [],
-        'msg': res.data['data'] != null && res.data['data']['numPages'] == 0
-            ? '没有相关数据'
-            : res.data['message'],
-      };
+    });
+    final response = await Request().get(Api.searchByType, data: params);
+    final body = response.data;
+    if (body is! Map) return failure('搜索请求失败，请稍后重试');
+    final data = body['data'];
+    // A verification challenge may arrive with code 0 and no search fields.
+    if (body['code'] == -352 || (data is Map && data['v_voucher'] != null)) {
+      return failure('搜索需要安全验证，请检查登录状态或稍后重试');
     }
+    if (body['code'] != 0) {
+      final message = body['message'];
+      return failure(
+          message is String && message.isNotEmpty ? message : '搜索请求失败，请稍后重试');
+    }
+    if (data is! Map<String, dynamic>) return failure('搜索数据异常，请稍后重试');
+    if (data['numPages'] == 0) return failure('没有相关数据');
+    final items = data['result'];
+    if (items is! List) return failure('搜索数据异常，请稍后重试');
+    if (items.isEmpty) return failure('没有相关数据');
+
+    Object results;
+    switch (searchType) {
+      case SearchType.video:
+        final blocked = onlineCache
+            .get(OnlineCacheKey.blackMidsList, defaultValue: const <int>[]);
+        for (final item in items) {
+          item['available'] = !blocked.contains(item['mid']);
+        }
+        results = SearchVideoModel.fromJson(data);
+        break;
+      case SearchType.live_room:
+        results = SearchLiveModel.fromJson(data);
+        break;
+      case SearchType.bili_user:
+        results = SearchUserModel.fromJson(data);
+        break;
+      case SearchType.media_bangumi:
+        results = SearchMBangumiModel.fromJson(data);
+        break;
+      case SearchType.article:
+        results = SearchArticleModel.fromJson(data);
+        break;
+    }
+    final pages = data['numPages'];
+    return {
+      'status': true,
+      'data': results,
+      'hasMore': pages is! int || page < pages
+    };
   }
 
   static Future<int> ab2c({int? aid, String? bvid}) async {

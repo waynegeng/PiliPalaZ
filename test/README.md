@@ -11,6 +11,7 @@ flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
 ## 自动测试范围
 
 - `pure_home_test.dart` 检查纯净首页与普通搜索页的共享布局、联想防抖、旧请求丢弃、清空输入、跳转和历史隔离。切换首页模式不挂载推荐页，从视频返回不会自动弹出纯净首页键盘。
+- `search_results_test.dart` 通过模拟响应检查安全验证提示、异常数据、真实空结果、重试恢复、视频跳转和返回、分页中切换筛选，以及关闭页面时丢弃未完成的请求。
 - `my_page_test.dart` 检查账号信息与角标、四个入口、稍后再看的刷新与移除确认、未登录和账号切换。收藏夹使用 23 个模拟文件夹，覆盖切换、滚动恢复、分页、重试、跨夹搜索及播放参数。还覆盖动态分类、UP 筛选、设置和大字号布局。
 - `pilipalaz_test.dart` 检查动态类型迁移、视频数据适配、刷新分页、设置入口和版本检查。
 - `pinch_fit_test.dart` 与 `fullscreen_orientation_test.dart` 检查全屏双指手势、锁定状态、退出全屏后的方向恢复和过期任务取消。

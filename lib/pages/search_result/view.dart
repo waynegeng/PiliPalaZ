@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pilipalaz/models/common/search_type.dart';
 import 'package:pilipalaz/pages/search_panel/index.dart';
-import 'controller.dart';
 
 class SearchResultPage extends StatefulWidget {
   const SearchResultPage({super.key});
@@ -12,21 +11,17 @@ class SearchResultPage extends StatefulWidget {
 }
 
 class _SearchResultPageState extends State<SearchResultPage>
-    with TickerProviderStateMixin {
-  late SearchResultController? _searchResultController;
-  late TabController? _tabController;
+    with SingleTickerProviderStateMixin {
+  final _keyword = Get.parameters['keyword'] ?? '';
+  late final _tabs =
+      TabController(length: SearchType.values.length, vsync: this);
+
+  String _tag(SearchType type) => '${identityHashCode(this)}/${type.type}';
 
   @override
-  void initState() {
-    super.initState();
-    _searchResultController = Get.put(SearchResultController(),
-        tag: DateTime.now().millisecondsSinceEpoch.toString());
-
-    _tabController = TabController(
-      vsync: this,
-      length: SearchType.values.length,
-      initialIndex: _searchResultController!.tabIndex,
-    );
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
   }
 
   @override
@@ -46,7 +41,7 @@ class _SearchResultPageState extends State<SearchResultPage>
           child: SizedBox(
             width: double.infinity,
             child: Text(
-              '${_searchResultController!.keyword}',
+              _keyword,
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
@@ -65,7 +60,7 @@ class _SearchResultPageState extends State<SearchResultPage>
                 highlightColor: Colors.transparent, // 点击时的背景高亮颜色设置为透明
               ),
               child: TabBar(
-                controller: _tabController,
+                controller: _tabs,
                 tabs: [
                   for (var i in SearchType.values) Tab(text: i.label),
                 ],
@@ -84,29 +79,22 @@ class _SearchResultPageState extends State<SearchResultPage>
                 unselectedLabelColor: Theme.of(context).colorScheme.outline,
                 tabAlignment: TabAlignment.start,
                 onTap: (index) {
-                  if (index == _searchResultController!.tabIndex) {
-                    Get.find<SearchPanelController>(
-                            tag: SearchType.values[index].type +
-                                _searchResultController!.keyword!)
-                        .animateToTop();
+                  if (_tabs.indexIsChanging) return;
+                  final tag = _tag(SearchType.values[index]);
+                  if (Get.isRegistered<SearchPanelController>(tag: tag)) {
+                    Get.find<SearchPanelController>(tag: tag).animateToTop();
                   }
-
-                  _searchResultController!.tabIndex = index;
                 },
               ),
             ),
           ),
           Expanded(
             child: TabBarView(
-              controller: _tabController,
+              controller: _tabs,
               children: [
-                for (var i in SearchType.values) ...{
+                for (final type in SearchType.values)
                   SearchPanel(
-                    keyword: _searchResultController!.keyword,
-                    searchType: i,
-                    tag: DateTime.now().millisecondsSinceEpoch.toString(),
-                  )
-                }
+                      keyword: _keyword, searchType: type, tag: _tag(type)),
               ],
             ),
           ),
