@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:pilipalaz/common/skeleton/video_card_h.dart';
-import 'package:pilipalaz/common/widgets/http_error.dart';
-import 'package:pilipalaz/common/widgets/no_data.dart';
-import 'package:pilipalaz/common/widgets/video_card_h.dart';
-import 'package:pilipalaz/pages/later/index.dart';
-
 import '../../common/constants.dart';
+import '../../common/widgets/video_card_h.dart';
+import '../../models/model_hot_video_item.dart';
 import '../../utils/grid.dart';
+import 'controller.dart';
 
 class LaterPage extends StatefulWidget {
   const LaterPage({super.key});
@@ -17,136 +14,163 @@ class LaterPage extends StatefulWidget {
 }
 
 class _LaterPageState extends State<LaterPage> {
-  final LaterController _laterController = Get.put(LaterController());
-  Future? _futureBuilderFuture;
+  final controller = LaterController();
 
   @override
   void initState() {
-    _futureBuilderFuture = _laterController.queryLaterList();
     super.initState();
+    controller.load();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        centerTitle: false,
-        title: Obx(
-          () => _laterController.laterList.isNotEmpty
-              ? Text(
-                  '稍后再看 (${_laterController.laterList.length})',
-                  style: Theme.of(context).textTheme.titleMedium,
-                )
-              : Text(
-                  '稍后再看',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-        ),
-        actions: [
-          Obx(
-            () => _laterController.laterList.isNotEmpty
-                ? TextButton(
-                    onPressed: () => _laterController.toViewDel(context),
-                    child: const Text('移除已看'),
-                  )
-                : const SizedBox(),
-          ),
-          Obx(
-            () => _laterController.laterList.isNotEmpty
-                ? IconButton(
-                    tooltip: '一键清空',
-                    onPressed: () => _laterController.toViewClear(context),
-                    icon: Icon(
-                      Icons.clear_all_outlined,
-                      size: 21,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  )
-                : const SizedBox(),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: CustomScrollView(
-        cacheExtent: 3500,
-        physics: const AlwaysScrollableScrollPhysics(),
-        controller: _laterController.scrollController,
-        slivers: [
-          SliverPadding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: StyleString.safeSpace),
-              sliver: FutureBuilder(
-                future: _futureBuilderFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.done) {
-                    Map data = snapshot.data as Map;
-                    if (data['status']) {
-                      return Obx(
-                        () => _laterController.laterList.isNotEmpty &&
-                                !_laterController.isLoading.value
-                            ? SliverGrid(
-                                gridDelegate:
-                                    SliverGridDelegateWithExtentAndRatio(
-                                        mainAxisSpacing: StyleString.safeSpace,
-                                        crossAxisSpacing: StyleString.safeSpace,
-                                        maxCrossAxisExtent:
-                                            Grid.maxRowWidth * 2,
-                                        childAspectRatio:
-                                            StyleString.aspectRatio * 2.4,
-                                        mainAxisExtent: 0),
-                                delegate: SliverChildBuilderDelegate(
-                                    (context, index) {
-                                  var videoItem =
-                                      _laterController.laterList[index];
-                                  return VideoCardH(
-                                      videoItem: videoItem,
-                                      source: 'later',
-                                      longPress: () =>
-                                          _laterController.toViewDel(context,
-                                              aid: videoItem.aid));
-                                },
-                                    childCount:
-                                        _laterController.laterList.length),
-                              )
-                            : _laterController.isLoading.value
-                                ? const SliverToBoxAdapter(
-                                    child: Center(child: Text('加载中')),
-                                  )
-                                : const NoData(),
-                      );
-                    } else {
-                      return HttpError(
-                        errMsg: data['msg'],
-                        fn: () => setState(() {
-                          _futureBuilderFuture =
-                              _laterController.queryLaterList();
-                        }),
-                      );
-                    }
-                  } else {
-                    // 骨架屏
-                    return SliverGrid(
-                      gridDelegate: SliverGridDelegateWithExtentAndRatio(
-                          mainAxisSpacing: StyleString.safeSpace,
-                          crossAxisSpacing: StyleString.safeSpace,
-                          maxCrossAxisExtent: Grid.maxRowWidth * 2,
-                          childAspectRatio: StyleString.aspectRatio * 2.4,
-                          mainAxisExtent: 0),
-                      delegate: SliverChildBuilderDelegate((context, index) {
-                        return const VideoCardHSkeleton();
-                      }, childCount: 10),
-                    );
-                  }
-                },
-              )),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: MediaQuery.of(context).padding.bottom + 10,
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+            titleSpacing: 0,
+            title: ListenableBuilder(
+                listenable: controller,
+                builder: (_, __) => _LaterHeading(controller: controller))),
+        body: SafeArea(
+          top: false,
+          child: RefreshIndicator(
+            onRefresh: controller.load,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [LaterList(controller: controller, showHeader: false)],
             ),
-          )
-        ],
-      ),
+          ),
+        ),
+      );
+}
+
+class _LaterHeading extends StatelessWidget {
+  const _LaterHeading({required this.controller, this.inline = false});
+  final LaterController controller;
+  final bool inline;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final count = controller.videos.length;
+    return Row(children: [
+      if (inline) ...[
+        Icon(Icons.watch_later_outlined, color: theme.colorScheme.primary),
+        const SizedBox(width: 12),
+      ],
+      Expanded(
+          child: Text(count == 0 ? '稍后再看' : '稍后再看 ($count)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium)),
+      if (count > 0)
+        PopupMenuButton<LaterAction>(
+          tooltip: '稍后再看操作',
+          onSelected: (action) => controller.confirm(context, action),
+          itemBuilder: (context) => const [
+            PopupMenuItem(value: LaterAction.watched, child: Text('移除已看')),
+            PopupMenuItem(value: LaterAction.clear, child: Text('一键清空')),
+          ],
+        ),
+    ]);
+  }
+}
+
+class LaterList extends StatelessWidget {
+  const LaterList(
+      {super.key, required this.controller, this.showHeader = true});
+  final LaterController controller;
+  final bool showHeader;
+
+  Widget _card(BuildContext context, HotVideoItemModel item) {
+    final hasId = (item.aid ?? 0) > 0;
+    void remove() =>
+        controller.confirm(context, LaterAction.remove, aid: item.aid);
+    if (!hasId ||
+        item.bvid?.isNotEmpty != true ||
+        item.title?.isNotEmpty != true ||
+        item.pic?.isNotEmpty != true ||
+        (item.state ?? 0) < 0 ||
+        item.owner == null ||
+        item.stat == null) {
+      return InkWell(
+        onLongPress: hasId ? remove : null,
+        child: Row(children: [
+          const Icon(Icons.videocam_off_outlined),
+          const SizedBox(width: 12),
+          const Expanded(
+              child:
+                  Text('视频暂不可用', maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (hasId)
+            IconButton(
+                tooltip: '移除视频',
+                onPressed: remove,
+                icon: const Icon(Icons.close)),
+        ]),
+      );
+    }
+    return VideoCardH(
+      videoItem: item,
+      source: 'later',
+      showOwner: item.owner!.name?.isNotEmpty == true,
+      showView: item.stat!.view != null,
+      showDanmaku: item.stat!.danmu != null,
+      longPress: remove,
     );
   }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          final videos = controller.videos;
+          return SliverMainAxisGroup(slivers: [
+            if (showHeader)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: _LaterHeading(controller: controller, inline: true),
+                  ),
+                ),
+              ),
+            if (controller.failed)
+              SliverToBoxAdapter(
+                  child: Center(
+                      child: TextButton(
+                          onPressed: controller.load,
+                          child: const Text('加载失败，点击重试')))),
+            if (videos.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: StyleString.safeSpace),
+                sliver: SliverGrid(
+                  gridDelegate: Grid.horizontalVideo(context),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => _card(context, videos[index]),
+                    childCount: videos.length,
+                  ),
+                ),
+              )
+            else if (!controller.failed)
+              SliverToBoxAdapter(
+                  child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(
+                    child: controller.loading
+                        ? const CircularProgressIndicator()
+                        : controller.loggedIn
+                            ? const Text('稍后再看里还没有视频')
+                            : TextButton(
+                                onPressed: () => Get.toNamed('/loginPage'),
+                                child: const Text('登录后查看稍后再看'))),
+              )),
+          ]);
+        },
+      );
 }

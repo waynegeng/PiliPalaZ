@@ -485,6 +485,14 @@ class VideoHttp {
     }
   }
 
+  static Future<void> removeFavorite(
+      {required int aid, required int folderId}) async {
+    final result = await favVideo(aid: aid, addIds: '', delIds: '$folderId');
+    if (result['status'] != true) {
+      throw StateError(result['msg'] ?? '取消收藏失败');
+    }
+  }
+
   // 查看视频被收藏在哪个文件夹
   static Future videoInFolder({required int mid, required int rid}) async {
     var res = await Request()

@@ -1,11 +1,5 @@
-import 'pages/home/widgets/pure_home_search.dart';
 import 'dart:io';
 
-// import 'package:pilipalaz/plugin/pl_player/android_window.dart';
-import 'package:pilipalaz/plugin/pl_player/view.dart';
-
-// import 'package:android_window/android_window.dart';
-// import 'package:android_window/main.dart' as android_window;
 import 'package:pilipalaz/utils/cache_manage.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
@@ -236,7 +230,6 @@ class MyApp extends StatelessWidget {
             );
           },
           navigatorObservers: [
-            PureHomeSearch.routeObserver,
             VideoDetailPage.routeObserver,
             SearchPage.routeObserver,
           ],

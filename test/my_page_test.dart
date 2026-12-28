@@ -1,3 +1,12 @@
+import 'package:cookie_jar/cookie_jar.dart' show CookieJar;
+import 'package:dio_cookie_manager/dio_cookie_manager.dart' show CookieManager;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:pilipalaz/utils/event_bus.dart';
+import 'preview.dart';
+import 'package:pilipalaz/pages/fav/index.dart';
+import 'package:pilipalaz/pages/later/index.dart';
+import 'package:pilipalaz/models/model_hot_video_item.dart';
+import 'package:pilipalaz/common/widgets/video_card_h.dart' show VideoCardH;
 import 'package:pilipalaz/pages/about/index.dart';
 import 'package:dio/dio.dart' as dio;
 import 'package:pilipalaz/models/model_owner.dart';
@@ -9,9 +18,7 @@ import 'package:pilipalaz/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
@@ -41,19 +48,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory temp;
   setUpAll(() async {
-    if (Platform.environment['PILIPALAZ_PREVIEW_DIR'] != null) {
-      final chinese = FontLoader('Roboto')
-        ..addFont(File('C:/Windows/Fonts/msyh.ttc')
-            .readAsBytes()
-            .then((b) => ByteData.sublistView(b)));
-      final icons = FontLoader('MaterialIcons')
-        ..addFont(File(
-                '../flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
-            .readAsBytes()
-            .then((b) => ByteData.sublistView(b)));
-      await chinese.load();
-      await icons.load();
-    }
+    await loadPreviewFonts();
     temp = await Directory.systemTemp.createTemp('pilipalaz_my');
     Hive.init(temp.path);
     Hive.registerAdapter(UserInfoDataAdapter());
@@ -62,8 +57,12 @@ void main() {
     GStorage.localCache = await Hive.openBox('local');
   });
   bool messagesRead = false;
+  final requested = <String>[];
+  bool laterEmpty = false;
   setUp(() async {
     messagesRead = false;
+    laterEmpty = false;
+    requested.clear();
     await GStorage.setting.clear();
     await GStorage.userInfo.clear();
     Request();
@@ -71,7 +70,26 @@ void main() {
     Request.dio.interceptors
         .add(dio.InterceptorsWrapper(onRequest: (options, handler) {
       final mid = GStorage.userInfo.get('userInfoCache')?.mid;
+      requested.add(options.path);
       final responses = {
+        Api.seeYouLater: {
+          'count': laterEmpty ? 0 : 2,
+          'list': [
+            if (!laterEmpty) ...[
+              {
+                'aid': 170001,
+                'bvid': 'BV17x411w7KC',
+                'cid': 123,
+                'title': '稍后再看的视频',
+                'pic': 'https://example.test/cover.jpg',
+                'duration': 365,
+                'owner': {'mid': 7, 'name': '视频作者'},
+                'stat': {'view': 12345, 'danmaku': 76},
+              },
+              {'aid': 2, 'state': -100, 'title': '已失效视频'},
+            ],
+          ],
+        },
         Api.userInfo: {
           'mid': mid,
           'uname': '测试用户',
@@ -141,7 +159,7 @@ void main() {
     await login(1);
     final folderPages = <int>[];
     final videoCalls = <String>[];
-    final controller = Get.put(MediaController(
+    final controller = Get.put(FavController(
       folderRequest: ({required pn, required ps, required mid}) async {
         folderPages.add(pn);
         return folderResponse(pn);
@@ -175,7 +193,7 @@ void main() {
     await login(1);
     int calls = 0;
     final pending = Completer<dynamic>();
-    final controller = Get.put(MediaController(
+    final controller = Get.put(FavController(
       folderRequest: ({required pn, required ps, required mid}) async => {
         'status': true,
         'data': FavFolderData(list: [FavFolderItemData(id: 1)], hasMore: false)
@@ -201,7 +219,7 @@ void main() {
   test('logout discards late video responses and clears cached data', () async {
     await login(1);
     final pending = Completer<dynamic>();
-    final controller = Get.put(MediaController(
+    final controller = Get.put(FavController(
       folderRequest: ({required pn, required ps, required mid}) async => {
         'status': true,
         'data': FavFolderData(list: [FavFolderItemData(id: 1)], hasMore: false)
@@ -217,7 +235,48 @@ void main() {
     await loading;
     expect(controller.folders, isEmpty);
     expect(controller.folderStates, isEmpty);
-    expect(controller.userLogin.value, isFalse);
+    expect(controller.loggedIn, isFalse);
+  });
+
+  test('watch later clears empty results, ignores stale accounts and retries',
+      () async {
+    await login(1);
+    final pending = Completer<dynamic>();
+    int calls = 0;
+    final controller = LaterController(request: () async {
+      calls++;
+      if (calls == 1) return pending.future;
+      if (calls == 3) return {'status': false};
+      return {
+        'status': true,
+        'data': {
+          'list': [if (calls == 2) HotVideoItemModel(aid: 2)]
+        }
+      };
+    });
+    addTearDown(controller.dispose);
+    final old = controller.load();
+    await login(2);
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.videos.single.aid, 2);
+    pending.complete({
+      'status': true,
+      'data': {
+        'list': [HotVideoItemModel(aid: 1)]
+      }
+    });
+    await old;
+    expect(controller.videos.single.aid, 2);
+    await controller.load();
+    expect(controller.failed, isTrue);
+    expect(controller.videos.single.aid, 2);
+    await controller.load();
+    expect(controller.failed, isFalse);
+    expect(controller.videos, isEmpty);
+    await login(null);
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.loggedIn, isFalse);
+    expect(calls, 4);
   });
 
   testWidgets('old hidden configuration cannot hide the category menu',
@@ -276,21 +335,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  Future<void> screenshot(
-      WidgetTester tester, GlobalKey key, String name) async {
-    final dir = Platform.environment['PILIPALAZ_PREVIEW_DIR'];
-    if (dir == null) return;
-    await tester.runAsync(() async {
-      final image = await (key.currentContext!.findRenderObject()
-              as RenderRepaintBoundary)
-          .toImage();
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      Directory(dir).createSync(recursive: true);
-      File('$dir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
-      image.dispose();
-    });
-  }
-
   testWidgets('horizontal UP list filters current type and fits large text',
       (tester) async {
     final requests = <Map<String, dynamic>>[];
@@ -298,8 +342,9 @@ void main() {
     Request.dio.interceptors.clear();
     Request.dio.interceptors
         .add(dio.InterceptorsWrapper(onRequest: (options, handler) {
-      if (options.path == Api.followDynamic)
+      if (options.path == Api.followDynamic) {
         requests.add(Map.of(options.queryParameters));
+      }
       handler.resolve(dio.Response(requestOptions: options, data: {
         'code': 0,
         'data': options.path == Api.followUp
@@ -321,8 +366,8 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     Widget page(double scale, Brightness brightness) => GetMaterialApp(
           theme: ThemeData(brightness: brightness),
-          builder: (_, child) => MediaQuery(
-              data: MediaQuery.of(_)
+          builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
                   .copyWith(textScaler: TextScaler.linear(scale)),
               child: child!),
           home: RepaintBoundary(key: key, child: const DynamicsPage()),
@@ -399,20 +444,25 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('My page has 2x2 buttons, inline videos and cached tab selection',
+  testWidgets(
+      'My shows watch later and opens favorites with retained tab and search',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    late MediaController controller;
+    late FavController controller;
+    int folderRequests = 0;
     await tester.runAsync(() async {
       await login(1);
-      controller = Get.put(MediaController(
-        folderRequest: ({required pn, required ps, required mid}) async => {
-          'status': true,
-          'data': FavFolderData(hasMore: false, list: [
-            FavFolderItemData(id: 1, title: '默认收藏夹'),
-            FavFolderItemData(id: 2, title: '学习')
-          ])
+      controller = Get.put(FavController(
+        folderRequest: ({required pn, required ps, required mid}) async {
+          folderRequests++;
+          return {
+            'status': true,
+            'data': FavFolderData(hasMore: false, list: [
+              FavFolderItemData(id: 1, title: '默认收藏夹'),
+              FavFolderItemData(id: 2, title: '学习')
+            ])
+          };
         },
         favoriteRequest: ({required mediaId, required pn, required ps}) async =>
             {
@@ -429,12 +479,15 @@ void main() {
           ])
         },
       ));
-      await controller.ensureLoaded();
     });
     final key = GlobalKey();
+    final favKey = GlobalKey();
     await tester.pumpWidget(GetMaterialApp(
         home: RepaintBoundary(key: key, child: const MediaPage()),
         getPages: [
+          GetPage(
+              name: '/fav',
+              page: () => RepaintBoundary(key: favKey, child: const FavPage())),
           GetPage(name: '/favSearch', page: () => const FavSearchPage()),
           for (final name in ['follow', 'fan', 'member'])
             GetPage(
@@ -447,17 +500,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('观看记录')).dy,
         tester.getTopLeft(find.text('我的订阅')).dy);
-    expect(tester.getTopLeft(find.text('稍后再看')).dy,
+    expect(tester.getTopLeft(find.text('我的收藏')).dy,
         tester.getTopLeft(find.text('消息通知')).dy);
-    expect(find.text('收藏视频示例'), findsOneWidget);
-    expect(find.byType(FavVideoCardH), findsWidgets);
+    expect(folderRequests, 0);
+    expect(find.byType(FavVideoCardH), findsNothing);
+    expect(find.byType(VideoCardH), findsOneWidget);
+    expect(find.text('稍后再看 (2)'), findsOneWidget);
+    expect(find.text('视频暂不可用'), findsOneWidget);
+    expect(requested.where((path) => path == Api.seeYouLater), hasLength(1));
+    await tester.tap(find.text('稍后再看的视频'));
+    await tester.pumpAndSettle();
+    expect(find.text('播放器'), findsOneWidget);
+    expect(Get.parameters['cid'], '123');
+    Get.back();
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('稍后再看的视频'));
+    await tester.pumpAndSettle();
+    expect(find.text('确认移除'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('稍后再看操作'));
+    await tester.pumpAndSettle();
+    expect(find.text('移除已看'), findsOneWidget);
+    await tester.tap(find.text('一键清空'));
+    await tester.pumpAndSettle();
+    expect(find.text('确认清空'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
     expect(find.text('管理'), findsNothing);
     expect(find.text('我的'), findsNothing);
     expect(find.bySemanticsLabel('PiliPalaZ'), findsNothing);
     expect(find.text('测试用户'), findsOneWidget);
     expect(find.textContaining('已满级'), findsOneWidget);
     expect(find.text('99+'), findsOneWidget);
-    expect(controller.unreadCount(true), 7);
+    expect(Get.find<MediaController>().unreadCount(true), 7);
     await tester.tap(find.text('测试用户'));
     await tester.pumpAndSettle();
     expect(find.byType(MediaPage), findsOneWidget);
@@ -489,6 +565,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
     await screenshot(tester, key, 'my-light');
+    await tester.tap(find.text('我的收藏'));
+    await tester.pumpAndSettle();
+    expect(folderRequests, 1);
+    expect(find.text('收藏视频示例'), findsOneWidget);
+    expect(find.byType(FavVideoCardH), findsWidgets);
+    await screenshot(tester, favKey, 'favorites');
     await tester.tap(find.byKey(const ValueKey('folder-2')));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
@@ -508,6 +590,14 @@ void main() {
     Get.back();
     await tester.pumpAndSettle();
     expect(controller.selectedFolderId, 2);
+    Get.back();
+    await tester.pumpAndSettle();
+    expect(find.text('稍后再看的视频'), findsOneWidget);
+    laterEmpty = true;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 420));
+    await tester.pumpAndSettle();
+    expect(find.text('稍后再看的视频'), findsNothing);
+    expect(find.text('稍后再看里还没有视频'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -576,6 +666,130 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets(
+      'watch later fits narrow large text and landscape, resets on logout',
+      (tester) async {
+    await tester.runAsync(() => login(1));
+    final key = GlobalKey();
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Widget page(double scale) => GetMaterialApp(
+          theme: ThemeData.dark(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: RepaintBoundary(key: key, child: const MediaPage()),
+        );
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    await tester.pumpWidget(page(2));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await screenshot(tester, key, 'later-dark-large');
+    expect(
+        tester.getSize(find.text('稍后再看的视频')).height, greaterThanOrEqualTo(78));
+    expect(find.text('稍后再看的视频'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.binding.setSurfaceSize(const Size(844, 390));
+    await tester.pumpWidget(page(1));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await screenshot(tester, key, 'later-landscape');
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(() => login(null));
+    await tester.pumpAndSettle();
+    expect(find.text('稍后再看的视频'), findsNothing);
+    expect(find.text('登录'), findsOneWidget);
+    expect(find.text('99+'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+      'later actions send the intended requests and stop listening on disposal',
+      (tester) async {
+    await tester.runAsync(() => login(1));
+    Request.cookieManager = CookieManager(CookieJar());
+    final edits = <dio.RequestOptions>[];
+    Request.dio.interceptors.insert(0,
+        dio.InterceptorsWrapper(onRequest: (options, handler) {
+      if (options.method == 'POST') edits.add(options);
+      handler.next(options);
+    }));
+    await tester.pumpWidget(GetMaterialApp(
+        builder: (_, child) => FlutterSmartDialog(child: child!),
+        home: const LaterPage()));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('稍后再看的视频'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认移除'));
+    await tester.pumpAndSettle();
+    expect(edits.single.path, Api.toViewDel);
+    expect(edits.single.queryParameters['aid'], 170001);
+    expect(edits.single.queryParameters.containsKey('viewed'), isFalse);
+    expect(find.text('稍后再看的视频'), findsNothing);
+    EventBus().emit(EventName.laterAdded);
+    await tester.pumpAndSettle();
+    expect(find.text('稍后再看的视频'), findsOneWidget);
+    for (final action in ['移除已看', '一键清空']) {
+      await tester.tap(find.byTooltip('稍后再看操作'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action == '移除已看' ? '确认移除' : '确认清空'));
+      await tester.pumpAndSettle();
+    }
+    expect(edits.length, 3);
+    expect(edits[1].path, Api.toViewDel);
+    expect(edits[1].queryParameters['viewed'], true);
+    expect(edits[1].queryParameters.containsKey('aid'), isFalse);
+    expect(edits.last.path, Api.toViewClear);
+    expect(find.text('稍后再看里还没有视频'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    expect(EventBus().getSubscriberCount(EventName.laterAdded), 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('favorites retain scroll position and fit large type',
+      (tester) async {
+    await tester.runAsync(() => login(1));
+    final controller = Get.put(FavController(
+      folderRequest: ({required pn, required ps, required mid}) async =>
+          folderResponse(pn),
+      favoriteRequest: ({required mediaId, required pn, required ps}) async =>
+          videos(pn),
+    ));
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final key = GlobalKey();
+    await tester.pumpWidget(GetMaterialApp(
+      theme: ThemeData.dark(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: const TextScaler.linear(2)),
+        child: child!,
+      ),
+      home: RepaintBoundary(key: key, child: const FavPage()),
+    ));
+    await tester.pumpAndSettle();
+    await screenshot(tester, key, 'favorites-large');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    final position = controller.scrollController.offset;
+    expect(position, greaterThan(200));
+    await tester.tap(find.byKey(const ValueKey('folder-2')));
+    await tester.pumpAndSettle();
+    expect(controller.scrollController.offset, 0);
+    await tester.tap(find.byKey(const ValueKey('folder-1')));
+    await tester.pumpAndSettle();
+    expect(controller.scrollController.offset, closeTo(position, 1));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('narrow dark My page supports large type without overflow',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 640));
@@ -597,8 +811,9 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('登录'), findsOneWidget);
     await screenshot(tester, key, 'my-dark-large');
-    await tester.ensureVisible(find.byTooltip('搜索全部收藏夹'));
-    await tester.tap(find.byTooltip('搜索全部收藏夹'));
+    expect(requested, isNot(contains(Api.seeYouLater)));
+    await tester.ensureVisible(find.text('我的收藏'));
+    await tester.tap(find.text('我的收藏'));
     await tester.pumpAndSettle();
     expect(find.text('账号登录'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

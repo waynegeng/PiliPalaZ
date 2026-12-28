@@ -1,42 +1,31 @@
 import 'package:flutter/material.dart';
 
 class SearchText extends StatelessWidget {
-  final String? searchText;
-  final Function? onSelect;
-  final int? searchTextIdx;
-  final Function? onLongSelect;
+  final String searchText;
+  final ValueChanged<String> onSelect;
+  final ValueChanged<String> onLongSelect;
+
   const SearchText({
     super.key,
-    this.searchText,
-    this.onSelect,
-    this.searchTextIdx,
-    this.onLongSelect,
+    required this.searchText,
+    required this.onSelect,
+    required this.onLongSelect,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Material(
-      color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.5),
+      color: colors.surfaceContainerHighest.withOpacity(0.5),
       borderRadius: BorderRadius.circular(6),
-      child: Padding(
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          onTap: () {
-            onSelect!(searchText);
-          },
-          onLongPress: () {
-            onLongSelect!(searchText);
-          },
-          borderRadius: BorderRadius.circular(6),
-          child: Padding(
-            padding:
-                const EdgeInsets.only(top: 5, bottom: 5, left: 11, right: 11),
-            child: Text(
-              searchText!,
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-          ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => onSelect(searchText),
+        onLongPress: () => onLongSelect(searchText),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          child: Text(searchText,
+              style: TextStyle(color: colors.onSurfaceVariant)),
         ),
       ),
     );

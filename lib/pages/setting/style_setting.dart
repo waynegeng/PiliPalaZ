@@ -64,7 +64,7 @@ class _StyleSettingState extends State<StyleSetting> {
       if (widget.section == 'home')
         const SetSwitchItem(
           title: '纯净首页',
-          subTitle: '首页仅显示居中搜索框，输入后直接展示搜索结果',
+          subTitle: '首页仅显示搜索框和输入联想，不显示或保存搜索历史',
           leading: Icon(Icons.search_outlined),
           setKey: SettingBoxKey.pureHome,
           defaultVal: false,

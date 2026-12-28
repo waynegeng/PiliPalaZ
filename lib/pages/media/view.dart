@@ -8,8 +8,7 @@ import 'account_header.dart';
 import '../../models/common/dynamic_badge_mode.dart';
 import '../../utils/storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import '../fav_detail/widget/fav_video_card.dart';
-import '../../common/constants.dart';
+import '../later/view.dart';
 
 class MediaPage extends StatefulWidget {
   const MediaPage({super.key});
@@ -20,7 +19,6 @@ class MediaPage extends StatefulWidget {
 class _MediaPageState extends State<MediaPage>
     with AutomaticKeepAliveClientMixin {
   late final MediaController controller;
-  bool _restoring = false;
   @override
   bool get wantKeepAlive => true;
   @override
@@ -30,18 +28,12 @@ class _MediaPageState extends State<MediaPage>
         ? Get.find<MediaController>()
         : Get.put(MediaController());
     controller.scrollController.addListener(_onScroll);
-    controller.onEnter();
+    controller.refreshPage();
   }
 
   void _onScroll() {
     final scroll = controller.scrollController;
-    if (!scroll.hasClients || _restoring) return;
-    controller.current?.scrollOffset = scroll.offset;
-    if (scroll.position.extentAfter < 350 &&
-        controller.selectedFolderId != null &&
-        controller.current?.error == null) {
-      controller.loadVideos(controller.selectedFolderId!);
-    }
+    if (!scroll.hasClients) return;
     if (Get.isRegistered<MainController>()) {
       final direction = scroll.position.userScrollDirection;
       if (direction != ScrollDirection.idle) {
@@ -50,25 +42,6 @@ class _MediaPageState extends State<MediaPage>
             .add(direction == ScrollDirection.forward);
       }
     }
-  }
-
-  void _select(int id, double headerExtent) {
-    if (id == controller.selectedFolderId) return;
-    final scroll = controller.scrollController;
-    final previous = scroll.hasClients ? scroll.offset : 0.0;
-    final cached = controller.folderStates.containsKey(id);
-    _restoring = true;
-    controller.selectFolder(id);
-    if (!cached)
-      controller.current?.scrollOffset = math.min(previous, headerExtent);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (scroll.hasClients) {
-        scroll.jumpTo((controller.current?.scrollOffset ?? 0)
-            .clamp(0.0, scroll.position.maxScrollExtent));
-      }
-      _restoring = false;
-    });
   }
 
   @override
@@ -111,7 +84,6 @@ class _MediaPageState extends State<MediaPage>
                 child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1000),
               child: GetBuilder<MediaController>(builder: (controller) {
-                final state = controller.current;
                 return RefreshIndicator(
                   onRefresh: controller.refreshPage,
                   child: CustomScrollView(
@@ -162,112 +134,7 @@ class _MediaPageState extends State<MediaPage>
                               );
                             }, childCount: 4),
                           )),
-                      SliverToBoxAdapter(
-                          child: ListTile(
-                        trailing: IconButton(
-                            tooltip: '搜索全部收藏夹',
-                            icon: const Icon(Icons.search_outlined, size: 20),
-                            onPressed: controller.userLogin.value &&
-                                    (controller.foldersLoading ||
-                                        controller.folders.isEmpty)
-                                ? null
-                                : controller.openSearch),
-                        title: Text('我的收藏', style: theme.textTheme.titleMedium),
-                        leading: Icon(Icons.bookmarks_outlined,
-                            color: theme.colorScheme.primary),
-                      )),
-                      if (controller.userLogin.value &&
-                          controller.foldersLoading)
-                        const SliverToBoxAdapter(
-                            child: Center(child: CircularProgressIndicator()))
-                      else if (controller.userLogin.value) ...[
-                        if (controller.foldersError != null)
-                          SliverToBoxAdapter(
-                              child: _message(controller.foldersError!,
-                                  action: '重试',
-                                  onTap: controller.queryFavFolder)),
-                        if (controller.folders.isEmpty &&
-                            controller.foldersError == null)
-                          SliverToBoxAdapter(child: _message('还没有收藏夹')),
-                        if (controller.folders.isNotEmpty)
-                          SliverLayoutBuilder(
-                              builder: (context, constraints) =>
-                                  SliverPersistentHeader(
-                                      pinned: true,
-                                      delegate: _FolderHeader(
-                                          height: math.max(
-                                              56, scale.scale(20) + 28),
-                                          child: Material(
-                                            color: theme.colorScheme.surface,
-                                            child: SingleChildScrollView(
-                                              scrollDirection: Axis.horizontal,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 16),
-                                              child: Row(children: [
-                                                for (final folder
-                                                    in controller.folders)
-                                                  Padding(
-                                                      padding:
-                                                          const EdgeInsets.only(
-                                                              right: 8),
-                                                      child: ChoiceChip(
-                                                        key: ValueKey(
-                                                            'folder-${folder.id}'),
-                                                        label: Text(
-                                                            folder.title ??
-                                                                '未命名收藏夹'),
-                                                        selected: folder.id ==
-                                                            controller
-                                                                .selectedFolderId,
-                                                        onSelected: (_) => _select(
-                                                            folder.id!,
-                                                            constraints
-                                                                .precedingScrollExtent),
-                                                      )),
-                                              ]),
-                                            ),
-                                          )))),
-                        if (state != null) ...[
-                          SliverPadding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: StyleString.safeSpace),
-                              sliver: SliverGrid(
-                                  gridDelegate: favoriteVideoGridDelegate(),
-                                  delegate: SliverChildBuilderDelegate(
-                                      (context, index) {
-                                    final video = state.videos[index];
-                                    final id = controller.selectedFolderId!;
-                                    return FavVideoCardH(
-                                        key: ValueKey('$id-${video.id}-$index'),
-                                        videoItem: video,
-                                        callFn: () => controller.cancelFavorite(
-                                            id, video.id!));
-                                  }, childCount: state.videos.length))),
-                          if (state.loading)
-                            const SliverToBoxAdapter(
-                                child: Padding(
-                                    padding: EdgeInsets.all(24),
-                                    child: Center(
-                                        child: CircularProgressIndicator())))
-                          else if (state.error != null)
-                            SliverToBoxAdapter(
-                                child: _message(state.error!,
-                                    action: '重试',
-                                    onTap: () => controller.loadVideos(
-                                        controller.selectedFolderId!)))
-                          else if (state.videos.isEmpty)
-                            SliverToBoxAdapter(child: _message('这个收藏夹还没有视频'))
-                          else if (state.hasMore)
-                            SliverToBoxAdapter(
-                                child: _message('继续向下浏览',
-                                    action: '加载更多',
-                                    onTap: () => controller.loadVideos(
-                                        controller.selectedFolderId!)))
-                          else
-                            SliverToBoxAdapter(child: _message('已显示全部视频')),
-                        ],
-                      ],
+                      LaterList(controller: controller.later),
                       const SliverToBoxAdapter(child: SizedBox(height: 24)),
                     ],
                   ),
@@ -296,30 +163,4 @@ class _MediaPageState extends State<MediaPage>
             child: Icon(Icons.notifications_none,
                 size: 28, color: theme.colorScheme.primary));
       });
-
-  Widget _message(String text, {String? action, VoidCallback? onTap}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-        child: Column(children: [
-          Text(text, textAlign: TextAlign.center),
-          if (action != null) TextButton(onPressed: onTap, child: Text(action)),
-        ]),
-      );
-}
-
-class _FolderHeader extends SliverPersistentHeaderDelegate {
-  _FolderHeader({required this.height, required this.child});
-  final double height;
-  final Widget child;
-  @override
-  double get minExtent => height;
-  @override
-  double get maxExtent => height;
-  @override
-  Widget build(
-          BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      SizedBox.expand(child: child);
-  @override
-  bool shouldRebuild(covariant _FolderHeader old) =>
-      old.height != height || old.child != child;
 }

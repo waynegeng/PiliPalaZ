@@ -1,7 +1,6 @@
 import 'dart:async';
 import '../../utils/storage.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:pilipalaz/http/user.dart';
 import 'package:pilipalaz/models/user/fav_detail.dart';
@@ -110,18 +109,8 @@ class FavSearchController extends GetxController {
     super.onClose();
   }
 
-  onCancelFav(int id) async {
-    var result = await VideoHttp.favVideo(
-        aid: id, addIds: '', delIds: mediaId.toString());
-    if (result['status']) {
-      List dataList = favList;
-      for (var i in dataList) {
-        if (i.id == id) {
-          dataList.remove(i);
-          break;
-        }
-      }
-      SmartDialog.showToast('取消收藏');
-    }
+  Future<void> onCancelFav(int id) async {
+    await VideoHttp.removeFavorite(aid: id, folderId: mediaId);
+    if (!isClosed) favList.removeWhere((item) => item.id == id);
   }
 }

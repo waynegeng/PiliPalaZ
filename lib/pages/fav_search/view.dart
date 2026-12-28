@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../common/constants.dart';
+import '../../utils/grid.dart';
 import '../fav_detail/widget/fav_video_card.dart';
 import 'controller.dart';
 
@@ -42,15 +43,16 @@ class _FavSearchPageState extends State<FavSearchPage> {
                 onPressed: search.submit)
           ]),
       body: Obx(() {
-        if (search.accountChanged.value)
+        if (search.accountChanged.value) {
           return const Center(child: Text('账号已切换，请返回后重新搜索'));
+        }
         if (!search.submitted.value) return const SizedBox.shrink();
         return CustomScrollView(controller: search.scrollController, slivers: [
           SliverPadding(
               padding:
                   const EdgeInsets.symmetric(horizontal: StyleString.safeSpace),
               sliver: SliverGrid(
-                  gridDelegate: favoriteVideoGridDelegate(),
+                  gridDelegate: Grid.horizontalVideo(context),
                   delegate: SliverChildBuilderDelegate((context, index) {
                     final video = search.favList[index];
                     return FavVideoCardH(

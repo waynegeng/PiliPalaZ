@@ -1,12 +1,10 @@
-import 'dart:async';
-
 import 'package:pilipalaz/models/common/side_bar_position.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:pilipalaz/utils/storage.dart';
-import 'widgets/pure_home_search.dart';
+import '../search/view.dart';
 import 'package:pilipalaz/utils/feed_back.dart';
 import './controller.dart';
 import 'package:pilipalaz/common/widgets/spring_physics.dart';
@@ -19,38 +17,26 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage>
-    with AutomaticKeepAliveClientMixin, TickerProviderStateMixin {
+    with AutomaticKeepAliveClientMixin {
   final HomeController _homeController = Get.put(HomeController());
-  List videoList = [];
-  late Stream<bool> stream;
 
   @override
   bool get wantKeepAlive => true;
 
   @override
-  void initState() {
-    super.initState();
-    stream = _homeController.searchBarStream.stream;
-  }
-
-  @override
   Widget build(BuildContext context) {
     super.build(context);
-    // Brightness currentBrightness = MediaQuery.of(context).platformBrightness;
-    // // 设置状态栏图标的亮度
-    // if (_homeController.enableGradientBg) {
-    //   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-    //     statusBarIconBrightness: currentBrightness == Brightness.light
-    //         ? Brightness.dark
-    //         : Brightness.light,
-    //   ));
-    // }
     return ValueListenableBuilder(
       valueListenable:
           GStorage.setting.listenable(keys: [SettingBoxKey.pureHome]),
-      builder: (context, box, child) => Scaffold(
+      builder: (context, box, child) => _homeController.pureHome
+          ? const SearchPage(pureHome: true)
+          : _feed(context),
+    );
+  }
+
+  Widget _feed(BuildContext context) => Scaffold(
         extendBody: true,
-        // extendBodyBehindAppBar: true,
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           toolbarHeight: 0,
@@ -63,71 +49,65 @@ class _HomePageState extends State<HomePage>
                     : Brightness.dark,
           ),
         ),
-        body: _homeController.pureHome
-            ? const PureHomeSearch()
-            : Column(
-                children: [
-                  if (_homeController.sideBarPosition == SideBarPosition.none ||
-                      ((_homeController.sideBarPosition ==
-                                  SideBarPosition.leftHorizontal ||
-                              _homeController.sideBarPosition ==
-                                  SideBarPosition.rightHorizontal) &&
-                          MediaQuery.of(context).orientation ==
-                              Orientation.portrait))
-                    CustomAppBar(
-                      stream: _homeController.hideSearchBar
-                          ? stream
-                          : StreamController<bool>.broadcast().stream,
-                      ctr: _homeController,
-                    ),
-                  if (_homeController.tabs.length > 1) ...[
-                    if (_homeController.enableGradientBg) ...[
-                      const CustomTabs(),
-                    ] else ...[
-                      const SizedBox(height: 4),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 42,
-                        child: Align(
-                          alignment: Alignment.center,
-                          child: TabBar(
-                            controller: _homeController.tabController,
-                            tabs: [
-                              for (var i in _homeController.tabs)
-                                Tab(text: i['label'])
-                            ],
-                            isScrollable: true,
-                            dividerColor: Colors.transparent,
-                            enableFeedback: true,
-                            splashBorderRadius: BorderRadius.circular(10),
-                            tabAlignment: TabAlignment.center,
-                            onTap: (value) {
-                              feedBack();
-                              if (_homeController.initialIndex.value == value) {
-                                _homeController.tabsCtrList[value]()
-                                    .animateToTop();
-                              }
-                              _homeController.initialIndex.value = value;
-                            },
-                          ),
-                        ),
-                      ),
-                    ],
-                  ] else ...[
-                    const SizedBox(height: 6),
-                  ],
-                  Expanded(
-                    child: TabBarView(
-                      physics: const CustomTabBarViewScrollPhysics(),
+        body: Column(
+          children: [
+            if (_homeController.sideBarPosition == SideBarPosition.none ||
+                ((_homeController.sideBarPosition ==
+                            SideBarPosition.leftHorizontal ||
+                        _homeController.sideBarPosition ==
+                            SideBarPosition.rightHorizontal) &&
+                    MediaQuery.of(context).orientation == Orientation.portrait))
+              CustomAppBar(
+                stream: _homeController.hideSearchBar
+                    ? _homeController.searchBarStream.stream
+                    : null,
+                ctr: _homeController,
+              ),
+            if (_homeController.tabs.length > 1) ...[
+              if (_homeController.enableGradientBg) ...[
+                const CustomTabs(),
+              ] else ...[
+                const SizedBox(height: 4),
+                SizedBox(
+                  width: double.infinity,
+                  height: 42,
+                  child: Align(
+                    alignment: Alignment.center,
+                    child: TabBar(
                       controller: _homeController.tabController,
-                      children: _homeController.tabsPageList,
+                      tabs: [
+                        for (var i in _homeController.tabs)
+                          Tab(text: i['label'])
+                      ],
+                      isScrollable: true,
+                      dividerColor: Colors.transparent,
+                      enableFeedback: true,
+                      splashBorderRadius: BorderRadius.circular(10),
+                      tabAlignment: TabAlignment.center,
+                      onTap: (value) {
+                        feedBack();
+                        if (_homeController.initialIndex.value == value) {
+                          _homeController.tabsCtrList[value]().animateToTop();
+                        }
+                        _homeController.initialIndex.value = value;
+                      },
                     ),
                   ),
-                ],
+                ),
+              ],
+            ] else ...[
+              const SizedBox(height: 6),
+            ],
+            Expanded(
+              child: TabBarView(
+                physics: const CustomTabBarViewScrollPhysics(),
+                controller: _homeController.tabController,
+                children: _homeController.tabsPageList,
               ),
-      ),
-    );
-  }
+            ),
+          ],
+        ),
+      );
 }
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {

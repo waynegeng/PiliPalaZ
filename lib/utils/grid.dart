@@ -1,27 +1,25 @@
 import 'dart:math';
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import '../common/constants.dart';
 import 'storage.dart';
 
 class Grid {
   static double maxRowWidth = GStorage.setting
       .get(SettingBoxKey.maxRowWidth, defaultValue: 240.0) as double;
-  //
-  // static double calculateActualWidth(BuildContext context, double maxCrossAxisExtent, double crossAxisSpacing, {double? screenWidthOffset}) {
-  //   double screenWidth = MediaQuery.of(context).size.width;
-  //   if (screenWidthOffset != null) {
-  //     screenWidth -= screenWidthOffset;
-  //   }
-  //   if (GStorage.setting.get(SettingBoxKey.useSideBar, defaultValue: false) as bool) {
-  //     screenWidth -= 55;
-  //   }
-  //   int columnCount = ((screenWidth - crossAxisSpacing) / (maxCrossAxisExtent + crossAxisSpacing)).ceil();
-  //   if (columnCount < 1){
-  //     columnCount = 1;
-  //   }
-  //   double columnWidth = (screenWidth - crossAxisSpacing) ~/ columnCount - crossAxisSpacing;
-  //   return columnWidth;
-  // }
+
+  static const double horizontalCoverFraction = 1 / 2.4;
+
+  static SliverGridDelegate horizontalVideo(BuildContext context) =>
+      SliverGridDelegateWithExtentAndRatio(
+        mainAxisSpacing: StyleString.cardSpace,
+        crossAxisSpacing: StyleString.safeSpace,
+        maxCrossAxisExtent: maxRowWidth * 2,
+        childAspectRatio: StyleString.aspectRatio / horizontalCoverFraction,
+        // Two title lines, uploader and stats must fit even at large text sizes.
+        minMainAxisExtent: MediaQuery.textScalerOf(context).scale(14) * 5.4 + 4,
+      );
 }
 
 class SliverGridDelegateWithExtentAndRatio extends SliverGridDelegate {
@@ -37,6 +35,7 @@ class SliverGridDelegateWithExtentAndRatio extends SliverGridDelegate {
     this.crossAxisSpacing = 0.0,
     this.childAspectRatio = 1.0,
     this.mainAxisExtent = 0.0,
+    this.minMainAxisExtent = 0.0,
   })  : assert(maxCrossAxisExtent > 0),
         assert(mainAxisSpacing >= 0),
         assert(crossAxisSpacing >= 0),
@@ -67,6 +66,7 @@ class SliverGridDelegateWithExtentAndRatio extends SliverGridDelegate {
   /// The extent of each tile in the main axis. If provided, it would add
   /// after [childAspectRatio] is used.
   final double mainAxisExtent;
+  final double minMainAxisExtent;
 
   bool _debugAssertIsValid(double crossAxisExtent) {
     assert(crossAxisExtent > 0.0);
@@ -91,8 +91,8 @@ class SliverGridDelegateWithExtentAndRatio extends SliverGridDelegate {
       constraints.crossAxisExtent - crossAxisSpacing * (crossAxisCount - 1),
     );
     final double childCrossAxisExtent = usableCrossAxisExtent / crossAxisCount;
-    final double childMainAxisExtent =
-        childCrossAxisExtent / childAspectRatio + mainAxisExtent;
+    final double childMainAxisExtent = max(minMainAxisExtent,
+        childCrossAxisExtent / childAspectRatio + mainAxisExtent);
     return SliverGridRegularTileLayout(
       crossAxisCount: crossAxisCount,
       mainAxisStride: childMainAxisExtent + mainAxisSpacing,
@@ -109,6 +109,7 @@ class SliverGridDelegateWithExtentAndRatio extends SliverGridDelegate {
         oldDelegate.mainAxisSpacing != mainAxisSpacing ||
         oldDelegate.crossAxisSpacing != crossAxisSpacing ||
         oldDelegate.childAspectRatio != childAspectRatio ||
-        oldDelegate.mainAxisExtent != mainAxisExtent;
+        oldDelegate.mainAxisExtent != mainAxisExtent ||
+        oldDelegate.minMainAxisExtent != minMainAxisExtent;
   }
 }

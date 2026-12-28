@@ -5,6 +5,7 @@ import '../../../http/search.dart';
 import '../../../http/video.dart';
 import '../../../models/common/search_type.dart';
 import '../../../utils/id_utils.dart';
+import '../../../utils/storage.dart';
 
 Future<void> openFavoriteVideo(dynamic video, String heroTag) async {
   try {
@@ -34,6 +35,7 @@ Future<void> openFavoriteVideo(dynamic video, String heroTag) async {
 
 Future<void> confirmRemoveFavorite(
     BuildContext context, Future<void> Function() remove) async {
+  final account = GStorage.userInfo.get('userInfoCache')?.mid;
   final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -48,7 +50,10 @@ Future<void> confirmRemoveFavorite(
                   child: const Text('确定')),
             ],
           ));
-  if (confirmed != true) return;
+  if (confirmed != true ||
+      !context.mounted ||
+      account == null ||
+      account != GStorage.userInfo.get('userInfoCache')?.mid) return;
   try {
     await remove();
     SmartDialog.showToast('已取消收藏');

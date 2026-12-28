@@ -8,6 +8,7 @@ import '../models/user/info.dart';
 import '../models/user/stat.dart';
 import '../models/user/sub_detail.dart';
 import '../models/user/sub_folder.dart';
+import '../utils/event_bus.dart';
 import '../utils/storage.dart';
 import 'api.dart';
 import 'init.dart';
@@ -108,7 +109,13 @@ class UserHttp {
       }
       List<HotVideoItemModel> list = [];
       for (var i in res.data['data']['list']) {
-        list.add(HotVideoItemModel.fromJson(i));
+        if (i is! Map<String, dynamic>) continue;
+        try {
+          list.add(HotVideoItemModel.fromJson(i));
+        } on TypeError {
+          // Unavailable entries can omit metadata. Keep their ID for removal.
+          list.add(HotVideoItemModel(aid: i['aid'] is int ? i['aid'] : null));
+        }
       }
       return {
         'status': true,
@@ -183,6 +190,7 @@ class UserHttp {
       queryParameters: data,
     );
     if (res.data['code'] == 0) {
+      EventBus().emit(EventName.laterAdded);
       return {'status': true, 'msg': 'yeah！稍后再看'};
     } else {
       return {'status': false, 'msg': res.data['message']};

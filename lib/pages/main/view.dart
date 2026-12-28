@@ -9,7 +9,6 @@ import 'package:pilipalaz/models/common/dynamic_badge_mode.dart';
 import 'package:pilipalaz/pages/dynamics/index.dart';
 import 'package:pilipalaz/pages/home/index.dart';
 import 'package:pilipalaz/pages/media/index.dart';
-import 'package:pilipalaz/utils/event_bus.dart';
 import 'package:pilipalaz/utils/feed_back.dart';
 import 'package:pilipalaz/utils/storage.dart';
 import './controller.dart';
@@ -103,17 +102,11 @@ class _MainAppState extends State<MainApp>
       _dynamicController.flag = false;
     }
 
-    if (currentPage is MediaPage) {
-      _mediaController.onEnter();
+    if (currentPage is MediaPage &&
+        _mediaController.scrollController.hasClients) {
+      _mediaController.refreshPage();
     }
   }
-
-  // @override
-  // void dispose() async {
-  // await GStorage.close();
-  // EventBus().off(EventName.loginEvent);
-  //   super.dispose();
-  // }
 
   Widget sideBar() => SizedBox(
         width: context.width * 0.0387 +

@@ -17,7 +17,6 @@ import '../../http/init.dart';
 import '../../http/user.dart';
 import '../../utils/storage.dart';
 import '../home/controller.dart';
-import '../media/controller.dart';
 
 class LoginPageController extends GetxController
     with GetSingleTickerProviderStateMixin {
@@ -157,8 +156,6 @@ class LoginPageController extends GetxController
       final HomeController homeCtr = Get.find<HomeController>();
       homeCtr.updateLoginStatus(true);
       homeCtr.userFace.value = result['data'].face;
-      final MediaController mediaCtr = Get.find<MediaController>();
-      mediaCtr.mid = result['data'].mid;
       await LoginUtils.refreshLoginStatus(true);
     } else {
       // 获取用户信息失败

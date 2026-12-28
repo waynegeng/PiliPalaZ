@@ -17,7 +17,7 @@ class AccountHeader extends StatelessWidget {
             child: NetworkImgLayer(
                 type: 'avatar', src: info!.face, width: 56, height: 56))
         : const CircleAvatar(radius: 28, child: Icon(Icons.person_outline));
-    if (!controller.userLogin.value) {
+    if (!controller.loggedIn) {
       return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: Row(children: [

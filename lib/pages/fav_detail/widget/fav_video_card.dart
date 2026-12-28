@@ -1,6 +1,5 @@
 import '../../../utils/grid.dart';
 import 'favorite_actions.dart';
-import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:pilipalaz/common/constants.dart';
 import 'package:pilipalaz/common/widgets/stat/danmu.dart';
@@ -9,19 +8,10 @@ import 'package:pilipalaz/utils/utils.dart';
 import 'package:pilipalaz/common/widgets/network_img_layer.dart';
 import '../../../common/widgets/badge.dart';
 
-// Keep the folder detail and My page density and columns identical.
-SliverGridDelegate favoriteVideoGridDelegate() =>
-    SliverGridDelegateWithExtentAndRatio(
-        mainAxisSpacing: StyleString.cardSpace,
-        crossAxisSpacing: StyleString.safeSpace,
-        maxCrossAxisExtent: Grid.maxRowWidth * 2,
-        childAspectRatio: StyleString.aspectRatio * 2.4,
-        mainAxisExtent: 0);
-
 // 收藏视频卡片 - 水平布局
 class FavVideoCardH extends StatelessWidget {
   final dynamic videoItem;
-  final Function? callFn;
+  final Future<void> Function()? callFn;
   final int? searchType;
 
   const FavVideoCardH({
@@ -42,58 +32,57 @@ class FavVideoCardH extends StatelessWidget {
       onTap: playable ? () => openFavoriteVideo(videoItem, heroTag) : null,
       child: LayoutBuilder(
         builder: (context, boxConstraints) {
-          double width =
-              (boxConstraints.maxWidth - StyleString.cardSpace * 6) / 2;
-          return SizedBox(
-            height: width / StyleString.aspectRatio,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AspectRatio(
-                  aspectRatio: StyleString.aspectRatio,
-                  child: LayoutBuilder(
-                    builder: (context, boxConstraints) {
-                      double maxWidth = boxConstraints.maxWidth;
-                      double maxHeight = boxConstraints.maxHeight;
-                      return Stack(
-                        children: [
-                          Hero(
-                            tag: heroTag,
-                            child: NetworkImgLayer(
-                              src: videoItem.pic ?? '',
-                              width: maxWidth,
-                              height: maxHeight,
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ConstrainedBox(
+                  constraints: BoxConstraints(
+                      maxWidth: boxConstraints.maxWidth *
+                          Grid.horizontalCoverFraction),
+                  child: AspectRatio(
+                    aspectRatio: StyleString.aspectRatio,
+                    child: LayoutBuilder(
+                      builder: (context, boxConstraints) {
+                        double maxWidth = boxConstraints.maxWidth;
+                        double maxHeight = boxConstraints.maxHeight;
+                        return Stack(
+                          children: [
+                            Hero(
+                              tag: heroTag,
+                              child: NetworkImgLayer(
+                                src: videoItem.pic ?? '',
+                                width: maxWidth,
+                                height: maxHeight,
+                              ),
                             ),
-                          ),
-                          if (videoItem.duration != null)
-                            PBadge(
-                              text: Utils.timeFormat(videoItem.duration!),
-                              right: 6.0,
-                              bottom: 6.0,
-                              type: 'gray',
-                            ),
-                          if (videoItem.ogv != null) ...[
-                            PBadge(
-                              text: videoItem.ogv['type_name'],
-                              top: 6.0,
-                              right: 6.0,
-                              bottom: null,
-                              left: null,
-                            ),
+                            if (videoItem.duration != null)
+                              PBadge(
+                                text: Utils.timeFormat(videoItem.duration!),
+                                right: 6.0,
+                                bottom: 6.0,
+                                type: 'gray',
+                              ),
+                            if (videoItem.ogv != null) ...[
+                              PBadge(
+                                text: videoItem.ogv['type_name'],
+                                top: 6.0,
+                                right: 6.0,
+                                bottom: null,
+                                left: null,
+                              ),
+                            ],
                           ],
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                VideoContent(
-                  videoItem: videoItem,
-                  callFn: callFn,
-                  searchType: searchType,
-                )
-              ],
-            ),
+                        );
+                      },
+                    ),
+                  )),
+              VideoContent(
+                videoItem: videoItem,
+                callFn: callFn,
+                searchType: searchType,
+              )
+            ],
           );
         },
       ),
@@ -103,7 +92,7 @@ class FavVideoCardH extends StatelessWidget {
 
 class VideoContent extends StatelessWidget {
   final dynamic videoItem;
-  final Function? callFn;
+  final Future<void> Function()? callFn;
   final int? searchType;
   const VideoContent({
     super.key,
@@ -132,46 +121,60 @@ class VideoContent extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (videoItem.ogv != null) ...[
-                  Text(
+                if (videoItem.ogv != null)
+                  Expanded(
+                      child: Text(
                     videoItem.intro ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize:
                           Theme.of(context).textTheme.labelMedium!.fontSize,
                       color: Theme.of(context).colorScheme.outline,
                     ),
-                  ),
-                ],
-                const Spacer(),
-                Text(
-                  "${videoItem.pubdate == null ? '' : Utils.dateFormat(videoItem.pubdate!, formatType: 'day')} ${videoItem.owner?.name ?? ''}",
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize:
-                          Theme.of(context).textTheme.labelMedium!.fontSize,
-                      color: Theme.of(context).colorScheme.outline),
-                ),
+                  ))
+                else
+                  const Spacer(),
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Row(
-                    children: [
-                      if (videoItem.cntInfo?['play'] != null)
-                        StatView(
-                          theme: 'gray',
-                          view: videoItem.cntInfo['play'],
-                        ),
-                      const SizedBox(width: 8),
-                      if (videoItem.cntInfo?['danmaku'] != null)
-                        StatDanMu(
-                            theme: 'gray', danmu: videoItem.cntInfo['danmaku']),
-                      const Spacer(),
-                    ],
+                    padding: EdgeInsets.only(right: searchType == 1 ? 0 : 28),
+                    child: Text(
+                      "${videoItem.pubdate == null ? '' : Utils.dateFormat(videoItem.pubdate!, formatType: 'day')} ${videoItem.owner?.name ?? ''}",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize:
+                              Theme.of(context).textTheme.labelMedium!.fontSize,
+                          color: Theme.of(context).colorScheme.outline),
+                    )),
+                if (videoItem.cntInfo?['play'] != null ||
+                    videoItem.cntInfo?['danmaku'] != null)
+                  Padding(
+                    padding: EdgeInsets.only(
+                        top: 2, right: searchType == 1 ? 0 : 28),
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (videoItem.cntInfo?['play'] != null)
+                              StatView(
+                                theme: 'gray',
+                                view: videoItem.cntInfo['play'],
+                              ),
+                            if (videoItem.cntInfo?['play'] != null &&
+                                videoItem.cntInfo?['danmaku'] != null)
+                              const SizedBox(width: 8),
+                            if (videoItem.cntInfo?['danmaku'] != null)
+                              StatDanMu(
+                                  theme: 'gray',
+                                  danmu: videoItem.cntInfo['danmaku']),
+                          ],
+                        )),
                   ),
-                ),
               ],
             ),
-            if (searchType != 1)
+            if (searchType != 1 && videoItem.id != null && callFn != null)
               Positioned(
                 right: 0,
                 bottom: -6,
@@ -182,35 +185,7 @@ class VideoContent extends StatelessWidget {
                   style: ButtonStyle(
                     padding: WidgetStateProperty.all(EdgeInsets.zero),
                   ),
-                  onPressed: () {
-                    showDialog(
-                      context: Get.context!,
-                      builder: (context) {
-                        return AlertDialog(
-                          title: const Text('提示'),
-                          content: const Text('要取消收藏吗?'),
-                          actions: [
-                            TextButton(
-                                onPressed: () => Get.back(),
-                                child: Text(
-                                  '取消',
-                                  style: TextStyle(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .outline),
-                                )),
-                            TextButton(
-                              onPressed: () async {
-                                await callFn!();
-                                Get.back();
-                              },
-                              child: const Text('确定取消'),
-                            )
-                          ],
-                        );
-                      },
-                    );
-                  },
+                  onPressed: () => confirmRemoveFavorite(context, callFn!),
                   icon: Icon(
                     Icons.clear_outlined,
                     color: Theme.of(context).colorScheme.outline,

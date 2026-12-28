@@ -74,7 +74,9 @@ class HotVideoItemModel {
     owner = Owner.fromJson(json["owner"]);
     stat = Stat.fromJson(json['stat']);
     vDynamic = json["vDynamic"];
-    dimension = Dimension.fromMap(json['dimension']);
+    if (json['dimension'] != null) {
+      dimension = Dimension.fromMap(json['dimension']);
+    }
     shortLinkV2 = json["short_link_v2"];
     firstFrame = json["first_frame"];
     pubLocation = json["pub_location"];

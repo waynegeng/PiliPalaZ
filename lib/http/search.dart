@@ -37,35 +37,12 @@ class SearchHttp {
   }
 
   // 获取搜索建议
-  static Future searchSuggest({required term}) async {
-    var res = await Request().get(Api.searchSuggest,
+  static Future<List<SearchSuggestItem>> searchSuggest({required String term}) async {
+    final response = await Request().get(Api.searchSuggest,
         data: {'term': term, 'main_ver': 'v1', 'highlight': term});
-    if (res.data is String) {
-      Map<String, dynamic> resultMap = json.decode(res.data);
-      if (resultMap['code'] == 0) {
-        if (resultMap['result'] is Map) {
-          resultMap['result']['term'] = term;
-        }
-        return {
-          'status': true,
-          'data': resultMap['result'] is Map
-              ? SearchSuggestModel.fromJson(resultMap['result'])
-              : [],
-        };
-      } else {
-        return {
-          'status': false,
-          'data': [],
-          'msg': '请求错误 🙅',
-        };
-      }
-    } else {
-      return {
-        'status': false,
-        'data': [],
-        'msg': '请求错误 🙅',
-      };
-    }
+    final data = response.data is String ? jsonDecode(response.data) : response.data;
+    if (data is! Map || data['code'] != 0) return const [];
+    return SearchSuggestItem.fromResult(data['result']);
   }
 
   // 分类搜索

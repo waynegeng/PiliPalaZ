@@ -49,5 +49,6 @@ class EventBus {
 }
 
 class EventName {
+  static const String laterAdded = 'laterAdded';
   static const String loginEvent = 'loginEvent';
 }

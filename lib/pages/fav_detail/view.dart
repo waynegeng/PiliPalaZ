@@ -211,12 +211,7 @@ class _FavDetailPageState extends State<FavDetailPage> {
                     !snapshot.hasData) {
                   // 骨架屏
                   return SliverGrid(
-                    gridDelegate: SliverGridDelegateWithExtentAndRatio(
-                        mainAxisSpacing: StyleString.cardSpace,
-                        crossAxisSpacing: StyleString.safeSpace,
-                        maxCrossAxisExtent: Grid.maxRowWidth * 2,
-                        childAspectRatio: StyleString.aspectRatio * 2.4,
-                        mainAxisExtent: 0),
+                    gridDelegate: Grid.horizontalVideo(context),
                     delegate: SliverChildBuilderDelegate((context, index) {
                       return const VideoCardHSkeleton();
                     }, childCount: 10),
@@ -238,12 +233,12 @@ class _FavDetailPageState extends State<FavDetailPage> {
                     return const SliverToBoxAdapter(child: SizedBox());
                   }
                   return SliverGrid(
-                    gridDelegate: favoriteVideoGridDelegate(),
+                    gridDelegate: Grid.horizontalVideo(context),
                     delegate: SliverChildBuilderDelegate((context, index) {
+                      final video = favList[index];
                       return FavVideoCardH(
-                        videoItem: favList[index],
-                        callFn: () =>
-                            _favDetailController.onCancelFav(favList[index].id),
+                        videoItem: video,
+                        callFn: () => _favDetailController.onCancelFav(video.id),
                       );
                     }, childCount: favList.length),
                   );

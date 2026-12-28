@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import '../../http/search.dart';
+import '../../utils/grid.dart';
 import '../../utils/utils.dart';
 import '../constants.dart';
 import 'badge.dart';
@@ -19,7 +20,6 @@ class VideoCardH extends StatelessWidget {
     super.key,
     required this.videoItem,
     this.longPress,
-    // this.longPressEnd,
     this.source = 'normal',
     this.showOwner = true,
     this.showView = true,
@@ -29,7 +29,6 @@ class VideoCardH extends StatelessWidget {
   // ignore: prefer_typing_uninitialized_variables
   final videoItem;
   final Function()? longPress;
-  // final Function()? longPressEnd;
   final String source;
   final bool showOwner;
   final bool showView;
@@ -72,66 +71,65 @@ class VideoCardH extends StatelessWidget {
                 SmartDialog.showToast(err.toString());
               }
             },
-            // onLongPressEnd: (details) {
-            //   if (longPressEnd != null) {
-            //     longPressEnd!();
-            //   }
-            // },
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints boxConstraints) {
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    AspectRatio(
-                      aspectRatio: StyleString.aspectRatio,
-                      child: LayoutBuilder(
-                        builder: (BuildContext context,
-                            BoxConstraints boxConstraints) {
-                          final double maxWidth = boxConstraints.maxWidth;
-                          final double maxHeight = boxConstraints.maxHeight;
-                          // print('heroTagH: $heroTag');
-                          return Stack(
-                            children: [
-                              GestureDetector(
-                                onLongPress: () {
-                                  // 弹窗显示封面
-                                  MyDialog.show(context,
-                                      OverlayPop(videoItem: videoItem));
-                                },
-                                behavior: HitTestBehavior.translucent,
-                                child: Hero(
-                                  tag: heroTag,
-                                  child: NetworkImgLayer(
-                                    src: videoItem.pic as String,
-                                    width: maxWidth,
-                                    height: maxHeight,
+                    ConstrainedBox(
+                        constraints: BoxConstraints(
+                            maxWidth: source == 'later'
+                                ? boxConstraints.maxWidth *
+                                    Grid.horizontalCoverFraction
+                                : double.infinity),
+                        child: AspectRatio(
+                          aspectRatio: StyleString.aspectRatio,
+                          child: LayoutBuilder(
+                            builder: (BuildContext context,
+                                BoxConstraints boxConstraints) {
+                              final double maxWidth = boxConstraints.maxWidth;
+                              final double maxHeight = boxConstraints.maxHeight;
+                              // print('heroTagH: $heroTag');
+                              return Stack(
+                                children: [
+                                  GestureDetector(
+                                    onLongPress: () {
+                                      // 弹窗显示封面
+                                      MyDialog.show(context,
+                                          OverlayPop(videoItem: videoItem));
+                                    },
+                                    behavior: HitTestBehavior.translucent,
+                                    child: Hero(
+                                      tag: heroTag,
+                                      child: NetworkImgLayer(
+                                        src: videoItem.pic as String,
+                                        width: maxWidth,
+                                        height: maxHeight,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                              if (videoItem.duration != 0)
-                                PBadge(
-                                  text: Utils.timeFormat(videoItem.duration!),
-                                  right: 6.0,
-                                  bottom: 6.0,
-                                  type: 'gray',
-                                ),
-                              if (type != 'video')
-                                PBadge(
-                                  text: type,
-                                  left: 6.0,
-                                  bottom: 6.0,
-                                  type: 'primary',
-                                ),
-                              // if (videoItem.rcmdReason != null &&
-                              //     videoItem.rcmdReason.content != '')
-                              //   pBadge(videoItem.rcmdReason.content, context,
-                              //       6.0, 6.0, null, null),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
+                                  if (videoItem.duration != null &&
+                                      videoItem.duration != 0)
+                                    PBadge(
+                                      text:
+                                          Utils.timeFormat(videoItem.duration!),
+                                      right: 6.0,
+                                      bottom: 6.0,
+                                      type: 'gray',
+                                    ),
+                                  if (type != 'video')
+                                    PBadge(
+                                      text: type,
+                                      left: 6.0,
+                                      bottom: 6.0,
+                                      type: 'primary',
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        )),
                     VideoContent(
                       videoItem: videoItem,
                       source: source,
@@ -229,24 +227,6 @@ class VideoContent extends StatelessWidget {
                 ),
               ),
             ],
-            // const Spacer(),
-            // if (videoItem.rcmdReason != null &&
-            //     videoItem.rcmdReason.content != '')
-            //   Container(
-            //     padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 5),
-            //     decoration: BoxDecoration(
-            //       borderRadius: BorderRadius.circular(4),
-            //       border: Border.all(
-            //           color: Theme.of(context).colorScheme.surfaceTint),
-            //     ),
-            //     child: Text(
-            //       videoItem.rcmdReason.content,
-            //       style: TextStyle(
-            //           fontSize: 9,
-            //           color: Theme.of(context).colorScheme.surfaceTint),
-            //     ),
-            //   ),
-            // const SizedBox(height: 4),
             if (showOwner || showPubdate)
               Expanded(
                 flex: 0,
@@ -261,25 +241,33 @@ class VideoContent extends StatelessWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 3),
-            Row(
-              children: [
-                if (showView) ...[
-                  StatView(
-                    theme: 'gray',
-                    view: videoItem.stat.view as int,
+            if (showView || showDanmaku) ...[
+              const SizedBox(height: 3),
+              Padding(
+                padding: EdgeInsets.only(right: source == 'normal' ? 24 : 0),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (showView) ...[
+                        StatView(
+                          theme: 'gray',
+                          view: videoItem.stat.view as int,
+                        ),
+                        if (showDanmaku) const SizedBox(width: 8),
+                      ],
+                      if (showDanmaku)
+                        StatDanMu(
+                          theme: 'gray',
+                          danmu: videoItem.stat.danmu as int,
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                ],
-                if (showDanmaku)
-                  StatDanMu(
-                    theme: 'gray',
-                    danmu: videoItem.stat.danmu as int,
-                  ),
-                const Spacer(),
-                if (source == 'normal') const SizedBox(width: 24),
-              ],
-            ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
