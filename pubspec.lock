@@ -22,14 +22,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "6.7.0"
-  animations:
-    dependency: "direct main"
-    description:
-      name: animations
-      sha256: d3d6dcfb218225bbe68e87ccf6378bbb2e32a94900722c5f81611dad089911cb
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "2.0.11"
   ansicolor:
     dependency: transitive
     description:
@@ -376,14 +368,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "4.0.1"
-  custom_sliding_segmented_control:
-    dependency: "direct main"
-    description:
-      name: custom_sliding_segmented_control
-      sha256: eca54f37c999351522a6aa82bf451241df05ae4e231d593f77034615251034eb
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "1.8.4"
   dart_style:
     dependency: transitive
     description:
@@ -432,14 +416,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "3.1.1"
-  dio_http2_adapter:
-    dependency: "direct main"
-    description:
-      name: dio_http2_adapter
-      sha256: "4c99b7b6960199d836c2ab906b6d2e890a45b31fc67f54f45b3088eabaaa59a1"
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "2.5.3"
   dio_web_adapter:
     dependency: transitive
     description:
@@ -448,14 +424,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "2.0.0"
-  dismissible_page:
-    dependency: "direct main"
-    description:
-      name: dismissible_page
-      sha256: "5b2316f770fe83583f770df1f6505cb19102081c5971979806e77f2e507a9958"
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "1.0.2"
   dynamic_color:
     dependency: "direct main"
     description:
@@ -496,14 +464,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "4.0.5"
-  extended_list:
-    dependency: transitive
-    description:
-      name: extended_list
-      sha256: fa7bcb2645b7d6849918d499fda6ea917cda85e43b2e06dfec2a29b649722974
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "3.0.2"
   extended_list_library:
     dependency: transitive
     description:
@@ -512,30 +472,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "3.0.0"
-  extended_nested_scroll_view:
-    dependency: "direct main"
-    description:
-      name: extended_nested_scroll_view
-      sha256: "835580d40c2c62b448bd14adecd316acba469ba61f1510ef559d17668a85e777"
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "6.2.1"
-  extended_text:
-    dependency: "direct main"
-    description:
-      name: extended_text
-      sha256: d8d8c9aaf5a97590a2ed249c896eda4f3e761cfc60d3edf0cbe1384348e38466
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "14.2.0"
-  extended_text_library:
-    dependency: transitive
-    description:
-      name: extended_text_library
-      sha256: "13d99f8a10ead472d5e2cf4770d3d047203fe5054b152e9eb5dc692a71befbba"
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "12.0.1"
   fading_edge_scrollview:
     dependency: "direct overridden"
     description:
@@ -814,14 +750,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.2.2"
-  http2:
-    dependency: transitive
-    description:
-      name: http2
-      sha256: "382d3aefc5bd6dc68c6b892d7664f29b5beb3251611ae946a98d35158a82bbfa"
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "2.3.1"
   http_client_helper:
     dependency: transitive
     description:
@@ -926,22 +854,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.0.2"
-  loading_more_list:
-    dependency: "direct main"
-    description:
-      name: loading_more_list
-      sha256: "78e1090abe7a4fb0c0854a89017a05f436ee8ffc9f28f0b4c392cbc26087ddf7"
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "6.1.1"
-  loading_more_list_library:
-    dependency: transitive
-    description:
-      name: loading_more_list_library
-      sha256: de6b57edbab83022180f053ec3f598dd5e1192cfd6a285882b8155e3cb5dc581
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "3.0.0"
   logger:
     dependency: "direct main"
     description:
@@ -1326,14 +1238,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.4.0"
-  pull_to_refresh_notification:
-    dependency: "direct main"
-    description:
-      name: pull_to_refresh_notification
-      sha256: "5a06c242a6c3264bac3a7facbe2c6d317a5f54fc10c20b556dbd34ceee32c9aa"
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "3.1.0"
   qr:
     dependency: transitive
     description:
@@ -1763,14 +1667,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "2.1.4"
-  visibility_detector:
-    dependency: transitive
-    description:
-      name: visibility_detector
-      sha256: dd5cc11e13494f432d15939c3aa8ae76844c42b723398643ce9addb88a5ed420
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "0.4.0+2"
   vm_service:
     dependency: transitive
     description:

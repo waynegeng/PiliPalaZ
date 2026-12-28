@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.6+114521
+version: 1.2.7+114522
 
 environment:
   sdk: ">=2.19.6 <3.0.0"
@@ -45,7 +45,6 @@ dependencies:
   cookie_jar: ^4.0.8
   dio_cookie_manager: ^3.1.1
   connectivity_plus: ^6.1.0
-  dio_http2_adapter: ^2.3.1+1
 
   # 图片
   cached_network_image: ^3.4.1
@@ -70,20 +69,11 @@ dependencies:
   webview_cookie_manager: ^2.0.6
   # 浏览器
   webview_flutter: ^4.2.2
-  # 解决sliver滑动不同步
-  extended_nested_scroll_view: ^6.1.2
-  # 上拉加载
-  loading_more_list: ^6.0.0
-  # 下拉刷新
-  pull_to_refresh_notification: ^3.0.1
   # 图标
   font_awesome_flutter: ^10.4.0
   material_design_icons_flutter: ^7.0.7296
   # toast
   flutter_smart_dialog: ^4.9.7+8
-  # 下滑关闭
-  dismissible_page: ^1.0.2
-  custom_sliding_segmented_control: ^1.7.5
   # 加密
   crypto: ^3.0.3
   encrypt: ^5.0.3
@@ -117,7 +107,6 @@ dependencies:
       url: https://github.com/orz12/auto_orientation.git
       ref: master
   protobuf: ^3.0.0
-  animations: ^2.0.8
 
   # 获取appx信息
   package_info_plus: ^8.0.2
@@ -164,8 +153,6 @@ dependencies:
   waterfall_flow: ^3.0.3
   #跑马灯
   marquee: ^2.2.3
-  #富文本
-  extended_text: ^14.0.1
   # 调色板
   flex_seed_scheme: ^3.4.1
 #  android_window: ^0.4.0

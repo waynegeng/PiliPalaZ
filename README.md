@@ -6,6 +6,12 @@
 
 由 [waynegeng](https://github.com/waynegeng) 基于 [shenshiaba/PiliPalaX-Community-Fix](https://github.com/shenshiaba/PiliPalaX-Community-Fix) 修改，保留完整 Git 历史与 GPL-3.0 许可证。
 
+## 1.2.7 的改动
+
+- 删除 26 个应用和测试都未引用的 Dart 文件及 49 条未使用的导入。
+- 移除 8 个未使用的直接依赖和 5 个随之移除的间接依赖，其余依赖版本保持不变。
+- 版本 `1.2.7+114522`，沿用 1.2.5 和 1.2.6 的 Android 包名与签名，可直接覆盖升级。
+
 ## 1.2.6 的改动
 
 - “我的”直接列出稍后再看的视频。点击播放，长按标题移除，右侧菜单可移除已看或清空列表。
