@@ -7,7 +7,6 @@ import 'package:pilipalaz/models/common/reply_type.dart';
 import 'package:pilipalaz/models/video/reply/item.dart';
 import 'package:pilipalaz/pages/video/reply/widgets/reply_item.dart';
 
-import '../../../../utils/utils.dart';
 import 'controller.dart';
 
 class VideoReplyReplyPanel extends StatefulWidget {

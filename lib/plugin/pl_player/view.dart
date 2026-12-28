@@ -18,7 +18,6 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:pilipalaz/plugin/pl_player/controller.dart';
 import 'package:pilipalaz/plugin/pl_player/models/duration.dart';
 import 'package:pilipalaz/plugin/pl_player/models/fullscreen_mode.dart';
-import 'package:pilipalaz/plugin/pl_player/utils.dart';
 import 'package:pilipalaz/utils/feed_back.dart';
 import 'package:pilipalaz/utils/storage.dart';
 import 'package:saver_gallery/saver_gallery.dart';

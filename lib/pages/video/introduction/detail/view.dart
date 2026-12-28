@@ -14,7 +14,6 @@ import 'package:pilipalaz/common/widgets/stat/danmu.dart';
 import 'package:pilipalaz/common/widgets/stat/view.dart';
 import 'package:pilipalaz/models/video_detail_res.dart';
 import 'package:pilipalaz/pages/video/introduction/detail/controller.dart';
-import 'package:pilipalaz/pages/video/widgets/ai_detail.dart';
 import 'package:pilipalaz/utils/feed_back.dart';
 import 'package:pilipalaz/utils/storage.dart';
 import 'package:pilipalaz/utils/utils.dart';

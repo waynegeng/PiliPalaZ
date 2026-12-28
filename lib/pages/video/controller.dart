@@ -1,22 +1,17 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:pilipalaz/http/constants.dart';
 import 'package:pilipalaz/http/video.dart';
-import 'package:pilipalaz/models/common/reply_type.dart';
 import 'package:pilipalaz/models/common/search_type.dart';
 import 'package:pilipalaz/models/video/play/quality.dart';
 import 'package:pilipalaz/models/video/play/url.dart';
-import 'package:pilipalaz/models/video/reply/item.dart';
-import 'package:pilipalaz/pages/video/reply_reply/index.dart';
 import 'package:pilipalaz/plugin/pl_player/index.dart';
 import 'package:pilipalaz/utils/storage.dart';
 import 'package:pilipalaz/utils/utils.dart';
 import 'package:pilipalaz/utils/video_utils.dart';
-import 'package:screen_brightness/screen_brightness.dart';
 
 import '../../../utils/id_utils.dart';
 import 'widgets/header_control.dart';

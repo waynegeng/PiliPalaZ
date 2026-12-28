@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 // import 'package:fl_pip/fl_pip.dart';
@@ -32,7 +30,6 @@ import '../../danmaku/controller.dart';
 import '../../danmaku_block/index.dart';
 import '../../setting/widgets/select_dialog.dart';
 import 'package:pilipalaz/pages/video/introduction/detail/index.dart';
-import 'package:marquee/marquee.dart';
 
 class HeaderControl extends StatefulWidget implements PreferredSizeWidget {
   const HeaderControl({

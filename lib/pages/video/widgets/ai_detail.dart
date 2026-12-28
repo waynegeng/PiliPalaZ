@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:pilipalaz/models/video/ai.dart';
-import 'package:pilipalaz/pages/video/index.dart';
 import 'package:pilipalaz/utils/utils.dart';
 
 import '../../../plugin/pl_player/controller.dart';

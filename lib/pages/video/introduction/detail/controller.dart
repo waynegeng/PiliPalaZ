@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:pilipalaz/plugin/pl_player/controller.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +10,6 @@ import 'package:pilipalaz/http/constants.dart';
 import 'package:pilipalaz/http/user.dart';
 import 'package:pilipalaz/http/video.dart';
 import 'package:pilipalaz/models/user/fav_folder.dart';
-import 'package:pilipalaz/models/video/ai.dart';
 import 'package:pilipalaz/models/video_detail_res.dart';
 import 'package:pilipalaz/pages/video/controller.dart';
 import 'package:pilipalaz/pages/video/reply/index.dart';
@@ -27,7 +25,6 @@ import 'package:pilipalaz/services/service_locator.dart';
 import '../../../../../http/search.dart';
 import '../../../../../models/model_hot_video_item.dart';
 import '../../related/index.dart';
-import '../widgets/group_panel.dart';
 
 class VideoIntroController extends GetxController {
   // 视频bvid
