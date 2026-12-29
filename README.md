@@ -107,3 +107,5 @@ Release 签名通过环境变量 `KEYSTORE`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`�
 - [shenshiaba/PiliPalaX-Community-Fix](https://github.com/shenshiaba/PiliPalaX-Community-Fix)
 
 本项目采用 [GNU General Public License v3.0](LICENSE)。分发修改版本或 APK 时，请同时提供对应源代码、保留许可证与作者署名，并标明修改内容。本项目与哔哩哔哩官方无隶属关系。
+
+waynegeng 对自己享有著作权的原创部分另行授予 [MIT 许可](licenses/waynegeng-MIT.txt)，可按该许可单独复用。例如双指缩放逻辑、动态分栏配置、预览工具和新增测试中的原创代码。从上游移植的代码仍按原许可使用。项目整体仍适用 GPL-3.0。
